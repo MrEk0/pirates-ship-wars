@@ -1,0 +1,55 @@
+# Unity caches and local data
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+/[Mm]emory[Cc]aptures/
+
+# Build and test output
+/[Bb]in/
+/[Bb]uild/
+/[Bb]uilds/
+/[Tt]est[Rr]esults/
+/artifacts/
+/publish/
+/*.log
+/*.nupkg
+/*.pdb
+*.apk
+*.aab
+*.unitypackage
+
+# Unity-generated IDE files and local IDE state
+/*.csproj
+/*.unityproj
+/*.sln
+/*.slnx
+.vs/
+.idea/
+.history/
+*.suo
+*.user
+*.userprefs
+*.vsix
+
+# Keep shared VS Code configuration
+/.vscode/*
+!/.vscode/settings.json
+!/.vscode/tasks.json
+!/.vscode/launch.json
+!/.vscode/extensions.json
+
+# Local environment and Android signing files
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
