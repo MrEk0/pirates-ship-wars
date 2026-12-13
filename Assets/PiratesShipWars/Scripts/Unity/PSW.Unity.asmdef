@@ -5,7 +5,8 @@
         "PSW.Domain",
         "PSW.Application",
         "PSW.AI",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
     ],
     "autoReferenced": false
 }

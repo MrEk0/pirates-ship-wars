@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f5e976b27f292874aacf30f77952bd2c, type: 3}
+  m_Name: BattleRules
+  m_EditorClassIdentifier: PSW.Unity::PSW.Unity.BattleRulesAsset
+  _sloop:
+    _health: 65
+    _damage: 20
+    _range: 4
+    _moveCost: 1
+    _maxRoute: 4
+  _frigate:
+    _health: 90
+    _damage: 30
+    _range: 6
+    _moveCost: 1
+    _maxRoute: 3
+  _galleon:
+    _health: 120
+    _damage: 40
+    _range: 5
+    _moveCost: 2
+    _maxRoute: 2
+  _actionPoints: 4
+  _attackCost: 2
+  _swapCost: 1
+  _defendCost: 1
+  _turnSeconds: 60
+  _pairLimit: 60
+  _quietLimit: 15
+  _coverPenalty: 20
+  _armorPercent: 75
+  _close:
+    _accuracy: 95
+    _damagePercent: 125
+  _medium:
+    _accuracy: 80
+    _damagePercent: 100
+  _far:
+    _accuracy: 60
+    _damagePercent: 75

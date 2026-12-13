@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using PSW.Unity;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -38,6 +39,18 @@ namespace PSW.Tests.PlayMode
             Assert.That(controls, Has.Length.EqualTo(1));
             Button button = controls[0].GetComponent<Button>();
             Assert.That(button.IsInteractable(), Is.True);
+            Assert.That(Object.FindObjectsByType<Text>(FindObjectsInactive.Include, FindObjectsSortMode.None),
+                Is.Empty, "Use TextMeshPro for all UI labels.");
+            Assert.That(button.GetComponentInChildren<TextMeshProUGUI>(), Is.Not.Null);
+            foreach (TMP_Text label in Object.FindObjectsByType<TMP_Text>(FindObjectsSortMode.None))
+            {
+                label.ForceMeshUpdate();
+                Assert.That(label.text, Is.Not.Empty, label.name);
+                Assert.That(label.isTextOverflowing, Is.False, label.text);
+                Assert.That(label.textInfo.lineCount, Is.EqualTo(label.text.Split('\n').Length), label.text);
+                Assert.That(label.font.HasCharacters(label.text.Replace("\n", ""), out uint[] missing, true), Is.True,
+                    "Missing glyphs in " + label.text);
+            }
 
             RectTransform rect = (RectTransform)button.transform;
             PointerEventData pointer = new PointerEventData(systems[0])
