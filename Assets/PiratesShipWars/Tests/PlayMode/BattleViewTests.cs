@@ -17,6 +17,162 @@ namespace PSW.Tests.PlayMode
         private BattleBootstrap _battle;
         private RectTransform _sea;
 
+        private const string TipsKey = "PSW.Tutorial.Completed";
+        private int _savedTips;
+
+        [SetUp]
+        public void SaveTips()
+        {
+            _savedTips = PlayerPrefs.GetInt(TipsKey, -1);
+            PlayerPrefs.SetInt(TipsKey, 0);
+        }
+
+        [TearDown]
+        public void RestoreTips()
+        {
+            if (_savedTips == -1)
+            {
+                PlayerPrefs.DeleteKey(TipsKey);
+            }
+            else
+            {
+                PlayerPrefs.SetInt(TipsKey, _savedTips);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BotTurn_AllowsInspectionAndPauseButNotPlayerOrders()
+        {
+            yield return AgainstBot("0");
+            Assert.That(_battle.IsBotTurn, Is.True);
+            BattleSnapshot before = _battle.Snapshot;
+            TapCell(1, 3);
+            Assert.That(Label("Order"), Does.Contain("Фрегат"));
+            Assert.That(GameObject.Find("End turn").GetComponent<Button>().IsInteractable(), Is.False);
+            Click("End turn");
+            Click("Action");
+            TapCell(9, 5);
+            TapCell(9, 5);
+            Assert.That(_battle.Snapshot, Is.SameAs(before));
+            Click("Pause");
+            double time = _battle.RemainingSeconds;
+            yield return new WaitForSecondsRealtime(0.8f);
+            Assert.That(_battle.Snapshot, Is.SameAs(before));
+            Assert.That(_battle.RemainingSeconds, Is.EqualTo(time));
+            Click("Surrender");
+            yield return null;
+            Assert.That(Label("Winner"), Is.EqualTo("Поражение"));
+            Assert.That(_battle.Snapshot.Result, Is.EqualTo(MatchResult.VictoryB));
+            AssertLabels();
+            Click("Rematch");
+            yield return null;
+            Assert.That(_battle.Snapshot.Turn, Is.EqualTo(1));
+            Assert.That(_battle.Seed, Is.Not.Zero);
+            Assert.That(_battle.Map.Config.Board.SameLayout(before.Config.Board), Is.False);
+            Assert.That(_battle.Snapshot.ShotOverride, Is.EqualTo(ShotOverride.Normal));
+            Assert.That(_battle.Snapshot.Finished, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerOrder_ConsumesHintOnceAndBotReturnsControl()
+        {
+            yield return AgainstBot("7");
+            Assert.That(Label("Order"), Is.EqualTo("Подсказка"));
+            AssertLabels();
+            TapCell(1, 2);
+            Assert.That(PlayerPrefs.GetInt(TipsKey), Is.Zero);
+            TapCell(1, 2);
+            Assert.That(PlayerPrefs.GetInt(TipsKey), Is.EqualTo(1));
+            Assert.That(Label("Details"), Does.Contain("Укрепление"));
+            Click("End turn");
+            Assert.That(PlayerPrefs.GetInt(TipsKey), Is.EqualTo(9));
+            Assert.That(_battle.IsBotTurn, Is.True);
+            double deadline = Time.realtimeSinceStartupAsDouble + 8;
+            while (_battle.IsBotTurn && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(_battle.Snapshot.Turn, Is.EqualTo(3));
+            Assert.That(_battle.IsBotTurn, Is.False);
+            Assert.That(GameObject.Find("End turn").GetComponent<Button>().IsInteractable(), Is.True);
+            AssertLabels();
+        }
+
+        [UnityTest]
+        public IEnumerator MenuToResult_BotPlaysToCompletionAndRematchResetsTheFleet()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            Assert.That(Label("Play/Label"), Is.EqualTo("Играть против бота"));
+            Click("Play");
+            double deadline = Time.realtimeSinceStartupAsDouble + 15;
+            while (SceneManager.GetActiveScene().name != "Battle" && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            _battle = Object.FindFirstObjectByType<BattleBootstrap>();
+            Assert.That(_battle.Map, Is.Not.Null);
+            yield return AgainstBot("7");
+            deadline = Time.realtimeSinceStartupAsDouble + 120;
+            while (!_battle.Snapshot.Finished && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                if (!_battle.IsBotTurn)
+                {
+                    Click("End turn");
+                }
+
+                yield return null;
+            }
+
+            yield return null;
+            Assert.That(_battle.Snapshot.Result, Is.EqualTo(MatchResult.VictoryB));
+            Assert.That(Label("Winner"), Is.EqualTo("Поражение"));
+            AssertLabels();
+            TestContext.WriteLine("PvE final turn=" + _battle.Snapshot.Turn);
+            Click("Rematch");
+            yield return null;
+            Assert.That(_battle.Snapshot.Turn, Is.EqualTo(1));
+            Assert.That(_battle.Seed, Is.Not.EqualTo(7));
+            foreach (ShipSnapshot ship in _battle.Snapshot.Ships)
+            {
+                Assert.That(ship.Cell, Is.EqualTo(Board.StartCell(ship.Id)));
+                Assert.That(ship.Health, Is.EqualTo(_battle.Snapshot.Config.Stats(ship.Class).MaxHealth));
+                Assert.That(ship.EndCells, Is.Empty);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator LastMap_SurvivesReturnToMenuWithAllCells()
+        {
+            yield return AgainstBot(uint.MaxValue.ToString());
+            GeneratedMap map = _battle.Map;
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            MapRecord record = JsonUtility.FromJson<MapRecord>(PlayerPrefs.GetString(MapRecord.Key));
+            Assert.That(record.Seed, Is.EqualTo(uint.MaxValue));
+            Assert.That(record.GeneratorVersion, Is.EqualTo(map.Version));
+            Assert.That(record.UsedFallback, Is.EqualTo(map.UsedFallback));
+            Assert.That(record.AttemptIndex, Is.EqualTo(map.UsedFallback ? -1 : map.Rejections.Count));
+            Assert.That(record.Cells, Has.Length.EqualTo(Board.Size));
+            for (int cell = 0; cell < Board.Size; cell++)
+            {
+                Assert.That(record.Cells[cell], Is.EqualTo(map.Config.Board[cell]));
+            }
+        }
+
+        private IEnumerator AgainstBot(string seed)
+        {
+            Click("Diagnostics");
+            yield return null;
+            Input("Seed input").text = seed;
+            Click("New seed");
+            yield return null;
+            Assert.That(_battle.Map.Seed, Is.EqualTo(uint.Parse(seed)));
+        }
+
         [UnitySetUp]
         public IEnumerator Load()
         {
@@ -217,7 +373,7 @@ namespace PSW.Tests.PlayMode
             Click("Diagnostics");
             yield return null;
             Input("Seed input").text = seed;
-            Click("New seed");
+            Click("Manual");
             yield return null;
         }
 

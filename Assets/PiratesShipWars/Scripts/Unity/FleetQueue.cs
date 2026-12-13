@@ -7,29 +7,22 @@ using UnityEngine.UI;
 
 namespace PSW.Unity
 {
+    [System.Serializable]
     internal sealed class FleetQueue
     {
-        private readonly Team _team;
-        private readonly TMP_Text _title;
-        private readonly TMP_Text _empty;
-        private readonly Button[] _buttons = new Button[Board.FleetSize];
-        private readonly TMP_Text[] _labels = new TMP_Text[Board.FleetSize];
+        [SerializeField] private Team _team;
+        [SerializeField] private TMP_Text _title;
+        [SerializeField] private TMP_Text _empty;
+        [SerializeField] private Button[] _buttons = new Button[Board.FleetSize];
+        [SerializeField] private TMP_Text[] _labels = new TMP_Text[Board.FleetSize];
         private readonly int[] _ids = new int[Board.FleetSize];
 
-        internal FleetQueue(BattleUi ui, Transform parent, Team team, int x, Action<int> choose)
+        internal void Bind(Action<int> choose)
         {
-            _team = team;
-            Transform row = ui.Box(parent, "Queue " + team, x, 24, 524, 90, BattleUi.Panel).transform;
-            _title = BattleUi.Label(row, "Fleet", 5, 8, 134, 74, "", 21,
-                team == Team.A ? BattleUi.Blue : BattleUi.Red);
-            _empty = BattleUi.Label(row, "Cycle", 148, 12, 360, 66, "Цикл завершён", 22, BattleUi.Muted);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 int slot = i;
-                Button button = ui.Button(row, "Slot " + i, 144 + 124 * i, 12, 116, 66, "",
-                    () => choose(_ids[slot]), size: 23);
-                _buttons[i] = button;
-                _labels[i] = button.GetComponentInChildren<TMP_Text>();
+                _buttons[i].onClick.AddListener(() => choose(_ids[slot]));
             }
         }
 

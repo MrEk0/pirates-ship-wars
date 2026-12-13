@@ -10,6 +10,7 @@ namespace PSW.Unity
     {
         [SerializeField] private string _destination;
 
+        [SerializeField] private GameObject _loading;
         private Button _button;
 
         private void Awake()
@@ -25,6 +26,21 @@ namespace PSW.Unity
         private void OnDisable()
         {
             _button.onClick.RemoveListener(OnClicked);
+        }
+
+        internal static void ShowMapErrorOnReturn()
+        {
+            SceneManager.sceneLoaded += DisplayError;
+        }
+
+        private static void DisplayError(Scene scene, LoadSceneMode mode)
+        {
+            SceneManager.sceneLoaded -= DisplayError;
+            SceneNavigationButton control = FindFirstObjectByType<SceneNavigationButton>();
+            if (control != null)
+            {
+                control.GetComponentInChildren<TMPro.TMP_Text>().text = "Ошибка карты. Повторить";
+            }
         }
 
         private void OnClicked()

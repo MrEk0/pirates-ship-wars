@@ -79,6 +79,13 @@ namespace PSW.Domain
         public int CoverPenalty { get; }
         public int ArmorPercent { get; }
 
+        public BattleConfig WithBoard(Board board)
+        {
+            return new BattleConfig(board, _ships[0], _ships[1], _ships[2], NeighborOrder, ActionPoints,
+                AttackCost, SwapCost, DefendCost, TurnSeconds, PairLimit, QuietLimit, CoverPenalty, ArmorPercent,
+                _bands[0], _bands[1], _bands[2]);
+        }
+
         public ShipStats Stats(ShipClass type)
         {
             return _ships[(int)type];

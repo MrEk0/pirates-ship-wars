@@ -38,7 +38,7 @@ namespace PSW.Domain
 
                 for (int i = 0; i < snapshot.Config.NeighborOrder.Count; i++)
                 {
-                    int cell = Neighbor(from, snapshot.Config.NeighborOrder[i]);
+                    int cell = Board.Neighbor(from, snapshot.Config.NeighborOrder[i]);
                     if (!Board.Contains(cell) || cell == start || _distance[cell] != 0
                         || snapshot.Config.Board[cell] != Terrain.Water || snapshot.Occupant(cell) >= 0)
                     {
@@ -92,25 +92,6 @@ namespace PSW.Domain
             }
 
             return Array.AsReadOnly(steps);
-        }
-
-        private static int Neighbor(int cell, Direction direction)
-        {
-            int x = cell % Board.Width;
-            int y = cell / Board.Width;
-            switch (direction)
-            {
-                case Direction.North:
-                    return Board.Cell(x, y + 1);
-                case Direction.East:
-                    return Board.Cell(x + 1, y);
-                case Direction.South:
-                    return Board.Cell(x, y - 1);
-                case Direction.West:
-                    return Board.Cell(x - 1, y);
-                default:
-                    throw new ArgumentOutOfRangeException(nameof(direction));
-            }
         }
     }
 }

@@ -17,6 +17,8 @@ namespace PSW.Unity
 
         private BattleSnapshot _state;
         private BattleSelection _selection;
+        private bool _inspectOnly;
+        private int _inspected;
         private Action<int> _select;
 
         internal void Bind(Action<int> select)
@@ -24,10 +26,12 @@ namespace PSW.Unity
             _select = select;
         }
 
-        internal void Display(BattleSnapshot state, BattleSelection selection)
+        internal void Display(BattleSnapshot state, BattleSelection selection, bool inspectOnly, int inspected)
         {
             _state = state;
             _selection = selection;
+            _inspectOnly = inspectOnly;
+            _inspected = inspected;
             SetVerticesDirty();
         }
 
@@ -58,23 +62,23 @@ namespace PSW.Unity
             mesh.AddVert(new Vector2(rect.xMax, rect.yMin), _deep, Vector2.zero);
             mesh.AddTriangle(0, 1, 2);
             mesh.AddTriangle(2, 3, 0);
-            if (_state == null)
-            {
-                return;
-            }
-
             for (int cell = 0; cell < Board.Size; cell++)
             {
                 Vector2 center = Center(cell);
                 Vector2 ripple = center + new Vector2((cell * 47 % 74) - 37, (cell * 71 % 80) - 40);
                 Line(mesh, ripple, ripple + Vector2.right * 16, 2, _foam);
                 Line(mesh, ripple + new Vector2(6, -6), ripple + new Vector2(15, -6), 2, _foam);
+                if (_state == null)
+                {
+                    continue;
+                }
+
                 if (_state.Config.Board[cell] != PSW.Domain.Terrain.Water)
                 {
                     Ring(mesh, center, 48, 9, _foam);
                 }
 
-                if (_state.Moves.Cost(cell) > 0)
+                if (!_inspectOnly && _state.Moves.Cost(cell) > 0)
                 {
                     bool canAttack = CombatRules.CanAttackAfterMove(_state, cell);
                     Fill(mesh, center, 50, new Color(0.26f, 0.84f, 1, 0.41f));
@@ -99,7 +103,7 @@ namespace PSW.Unity
                 Line(mesh, start, start + Vector2.right * rect.width, 1.5f, _foam);
             }
 
-            if (_state.Finished)
+            if (_state == null || _state.Finished)
             {
                 return;
             }
@@ -115,7 +119,11 @@ namespace PSW.Unity
                     Shield(mesh, Center(ship.Cell) + new Vector2(36, -34), BattleUi.Mint);
                 }
 
-                if (CombatRules.Preview(_state, ship.Id).CanAttack)
+                if (_inspectOnly && ship.Id == _inspected)
+                {
+                    Frame(mesh, Center(ship.Cell), 49, 4, BattleUi.White);
+                }
+                else if (!_inspectOnly && CombatRules.Preview(_state, ship.Id).CanAttack)
                 {
                     Frame(mesh, Center(ship.Cell), 49, 5, BattleUi.Red);
                 }

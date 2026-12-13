@@ -6,72 +6,52 @@ using UnityEngine.UI;
 
 namespace PSW.Unity
 {
+    [System.Serializable]
     internal sealed class BattleHud
     {
-        private readonly BattleArt _art;
-        private readonly BattleBoardView _board;
-        private readonly FleetQueue _blue;
-        private readonly FleetQueue _red;
-        private readonly TMP_Text _turn;
-        private readonly TMP_Text _clock;
-        private readonly TMP_Text _team;
-        private readonly TMP_Text _name;
-        private readonly TMP_Text _health;
-        private readonly TMP_Text _stats;
-        private readonly TMP_Text _points;
-        private readonly BattleUi _ui;
-        private Image[] _pips;
-        private readonly Image _portrait;
-        private readonly TMP_Text _heading;
-        private readonly TMP_Text _preview;
-        private readonly Button _action;
-        private readonly TMP_Text _caption;
-        private readonly TMP_Text _message;
-        private readonly TMP_Text _seed;
+        private BattleArt _art;
+        [SerializeField] private BattleBoardView _board;
+        [SerializeField] private FleetQueue _blue;
+        [SerializeField] private FleetQueue _red;
+        [SerializeField] private TMP_Text _turn;
+        [SerializeField] private TMP_Text _clock;
+        [SerializeField] private TMP_Text _team;
+        [SerializeField] private TMP_Text _name;
+        [SerializeField] private TMP_Text _health;
+        [SerializeField] private TMP_Text _stats;
+        [SerializeField] private TMP_Text _points;
+        [SerializeField] private Image[] _pips;
+        [SerializeField] private Button _pause;
+        [SerializeField] private Button _end;
+        [SerializeField] private Button _diagnostics;
+        [SerializeField] private Image _portrait;
+        [SerializeField] private TMP_Text _heading;
+        [SerializeField] private TMP_Text _preview;
+        [SerializeField] private Button _action;
+        [SerializeField] private TMP_Text _caption;
+        [SerializeField] private TMP_Text _message;
+        [SerializeField] private TMP_Text _seed;
         private int _seconds = -1;
 
-        internal BattleHud(BattleUi ui, Transform parent, BattleArt art, BattleBootstrap owner, BattleSnapshot state)
+        internal void Bind(BattleBootstrap owner, BattleArt art)
         {
-            _ui = ui;
             _art = art;
-            _board = new BattleBoardView(ui, parent, art, state.Config.Board, owner.SelectCell);
-            _blue = new FleetQueue(ui, parent, Team.A, 32, owner.SelectQueue);
-            _red = new FleetQueue(ui, parent, Team.B, 780, owner.SelectQueue);
-            _turn = BattleUi.Label(parent, "Turn", 557, 19, 222, 38, "", 23, BattleUi.Muted);
-            _clock = BattleUi.Label(parent, "Clock", 557, 49, 222, 64, "", 49, BattleUi.White);
-            ui.Button(parent, "Pause", 1328, 24, 192, 90, "Пауза", owner.Pause);
-
-            Transform side = ui.Box(parent, "Orders", 1328, 136, 400, 742, BattleUi.Panel, 18).transform;
-            _team = BattleUi.Label(side, "Active team", 24, 18, 352, 40, "", 24, BattleUi.Blue,
-                TextAlignmentOptions.Left);
-            _name = BattleUi.Label(side, "Class", 24, 61, 235, 60, "", 46, BattleUi.White, TextAlignmentOptions.Left);
-            _health = BattleUi.Label(side, "Health", 24, 124, 252, 37, "", 25, BattleUi.Mint,
-                TextAlignmentOptions.Left);
-            _portrait = BattleUi.Picture(side, art.Ship(Team.A), 285, 34, 79, 129, -25);
-            _stats = BattleUi.Label(side, "Stats", 24, 172, 352, 39, "", 23, BattleUi.Muted,
-                TextAlignmentOptions.Left, false);
-            _points = BattleUi.Label(side, "Points", 24, 224, 120, 44, "", 26, BattleUi.White,
-                TextAlignmentOptions.Left);
-
-            ui.Box(side, "Preview area", 20, 286, 360, 221, BattleUi.Ink);
-            _heading = BattleUi.Label(side, "Order", 30, 302, 340, 42, "", 29, BattleUi.Gold);
-            _preview = BattleUi.Label(side, "Details", 30, 347, 340, 141, "", 25, BattleUi.White,
-                TextAlignmentOptions.Center, false);
-            _preview.lineSpacing = 6;
-            _action = ui.Button(side, "Action", 20, 528, 360, 90, "", owner.Confirm, true, 28);
-            _caption = _action.GetComponentInChildren<TMP_Text>();
-            ui.Button(side, "End turn", 20, 634, 360, 86, "Завершить ход", owner.EndTurn, size: 28);
-
-            _message = BattleUi.Label(parent, "Last event", 34, 902, 1130, 72, "", 27, BattleUi.White,
-                TextAlignmentOptions.Left, false);
-            _message.enableAutoSizing = true;
-            _message.fontSizeMin = 18;
-            _message.fontSizeMax = 27;
-            _seed = BattleUi.Label(parent, "Seed", 1164, 902, 326, 72, "", 24, BattleUi.Muted,
-                TextAlignmentOptions.Right);
+            _board.Bind(owner.SelectCell);
+            _blue.Bind(owner.SelectQueue);
+            _red.Bind(owner.SelectQueue);
+            _action.onClick.AddListener(owner.Confirm);
+            _end.onClick.AddListener(owner.EndTurn);
+            _pause.onClick.AddListener(owner.Pause);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            ui.Button(parent, "Diagnostics", 1520, 902, 208, 72, "Отладка", owner.ShowDebug);
+            _diagnostics.onClick.AddListener(owner.ShowDebug);
+#else
+            _diagnostics.gameObject.SetActive(false);
 #endif
+        }
+
+        internal void LoadMap(Board board)
+        {
+            _board.LoadMap(_art, board);
         }
 
         internal static string TeamName(Team team)
@@ -97,9 +77,10 @@ namespace PSW.Unity
             _clock.color = seconds <= 10 ? BattleUi.Red : BattleUi.White;
         }
 
-        internal void Display(BattleSnapshot state, BattleSelection selection, uint seed, string message)
+        internal void Display(BattleSnapshot state, BattleSelection selection, uint seed, string message,
+            bool botTurn, int inspected, string tip)
         {
-            _board.Display(state, selection);
+            _board.Display(state, selection, botTurn, inspected);
             _blue.Display(state, selection);
             _red.Display(state, selection);
             _turn.text = "ХОД  " + state.Turn;
@@ -108,41 +89,46 @@ namespace PSW.Unity
             ShipSnapshot actor = state.Active;
             ShipStats stats = state.Config.Stats(actor.Class);
             _team.text = state.Team == Team.A ? "ХОД СИНИХ" : "ХОД КРАСНЫХ";
+            if (botTurn)
+            {
+                _team.text = "ХОД БОТА";
+            }
+
             _team.color = state.Team == Team.A ? BattleUi.Blue : BattleUi.Red;
             _portrait.sprite = _art.Ship(actor.Team);
             _name.text = ClassName(actor.Class);
             _health.text = $"HP   {actor.Health} / {stats.MaxHealth}";
             _stats.text = $"Дальность {stats.Range}   Урон {stats.Damage}   Шаг {stats.MoveCost} ОД";
-            if (_pips == null || _pips.Length != state.Config.ActionPoints)
-            {
-                BuildPointIndicators(state.Config.ActionPoints);
-            }
-
-            _points.text = $"ОД   {state.Points}/{_pips.Length}";
+            _points.text = $"ОД   {state.Points}/{state.Config.ActionPoints}";
             for (int i = 0; i < _pips.Length; i++)
             {
                 _pips[i].color = i < state.Points ? BattleUi.Gold : BattleUi.Slate;
             }
 
-            DisplayPreview(state, selection);
-        }
-
-        private void BuildPointIndicators(int count)
-        {
-            if (_pips != null)
+            _end.interactable = !botTurn;
+            if (botTurn)
             {
-                foreach (Image pip in _pips)
+                _action.interactable = false;
+                _caption.text = "Ход бота";
+                _heading.text = "Бот выбирает ход";
+                _preview.text = "Нажмите на корабль,\nчтобы осмотреть его.";
+                if ((uint)inspected < Board.ShipCount)
                 {
-                    Object.Destroy(pip.gameObject);
+                    ShipSnapshot ship = state.Ships[inspected];
+                    ShipStats info = state.Config.Stats(ship.Class);
+                    _heading.text = ClassName(ship.Class) + "   " + ship.Health + " HP";
+                    _preview.text = $"Урон {info.Damage}    Дальность {info.Range}\n"
+                        + (ship.IsArmored ? "Есть броня" : "Без брони");
                 }
             }
-
-            _pips = new Image[count];
-            float step = 226f / count;
-            for (int i = 0; i < count; i++)
+            else
             {
-                _pips[i] = _ui.Box(_points.transform.parent, "AP " + i,
-                    153 + step * i, 235, step - 6, 23, BattleUi.Gold, 6);
+                DisplayPreview(state, selection);
+                if (tip != null && selection == null)
+                {
+                    _heading.text = "Подсказка";
+                    _preview.text = tip;
+                }
             }
         }
 

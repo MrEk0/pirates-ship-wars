@@ -13,6 +13,13 @@ namespace PSW.Domain
             return points >= state.Config.AttackCost && HasTarget(state, destination, points);
         }
 
+        public static AttackPreview PreviewAfterMove(BattleSnapshot state, int destination, int target)
+        {
+            int points = state.Moves.PointsAfter(destination);
+            return points < 0 ? new AttackPreview(RejectReason.Unreachable)
+                : Evaluate(state, destination, points, target);
+        }
+
         internal static bool HasTarget(BattleSnapshot state, int from, int points)
         {
             for (int id = 0; id < Board.ShipCount; id++)
@@ -50,23 +57,35 @@ namespace PSW.Domain
             }
 
             ShipSnapshot enemy = state.Ships[target];
-            int distance = Board.Distance(from, enemy.Cell);
-            if (distance == 0 || distance > state.Config.Stats(state.Active.Class).Range)
+            return LineOfFire(state.Config, state.Active.Class, from, enemy.Cell, enemy.IsArmored);
+        }
+
+        public static AttackPreview LineOfFire(BattleConfig config, ShipClass attacker, int from, int to, bool armored)
+        {
+            Board board = config.Board;
+            if (!Board.Contains(from) || !Board.Contains(to) || board[from] != Terrain.Water
+                || board[to] != Terrain.Water)
+            {
+                return new AttackPreview(RejectReason.InvalidTarget);
+            }
+
+            int distance = Board.Distance(from, to);
+            if (distance == 0 || distance > config.Stats(attacker).Range)
             {
                 return new AttackPreview(RejectReason.OutOfRange, distance);
             }
 
-            Board board = state.Config.Board;
             bool cover = false;
-            for (int cell = 0; cell < Board.Size; cell++)
+            for (int i = 0; i < board.Obstacles.Count; i++)
             {
+                int cell = board.Obstacles[i];
                 Terrain tile = board[cell];
-                if (tile == Terrain.Water || (tile == Terrain.Rock && Board.Distance(cell, enemy.Cell) != 1))
+                if (tile == Terrain.Rock && Board.Distance(cell, to) != 1)
                 {
                     continue;
                 }
 
-                if (!CellIntersection.Touches(from, enemy.Cell, cell))
+                if (!CellIntersection.Touches(from, to, cell))
                 {
                     continue;
                 }
@@ -79,8 +98,8 @@ namespace PSW.Domain
                 cover = true;
             }
 
-            AttackValues values = new AttackValues(state.Config, state.Active.Class, distance, cover, enemy.IsArmored);
-            return new AttackPreview(distance, cover, enemy.IsArmored, values);
+            AttackValues values = new AttackValues(config, attacker, distance, cover, armored);
+            return new AttackPreview(distance, cover, armored, values);
         }
     }
 }

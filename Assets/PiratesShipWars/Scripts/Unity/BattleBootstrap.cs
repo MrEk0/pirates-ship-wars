@@ -1,4 +1,5 @@
 using System;
+using PSW.AI;
 using PSW.Application;
 using PSW.Domain;
 using UnityEngine;
@@ -13,11 +14,14 @@ namespace PSW.Unity
         [SerializeField] private BattleArt _art;
         [SerializeField] private Button _return;
 
-        private BattleUi _ui;
+        [SerializeField] private BotWeightsAsset _weights;
+        [SerializeField] private BattleHud _hud;
+        [SerializeField] private BattleDialogs _dialogs;
+        [SerializeField] private RectTransform _layout;
         private BattleSession _session;
-        private BattleHud _hud;
-        private BattleDialogs _dialogs;
-        private RectTransform _layout;
+        private BotPlanner _bot;
+        private double _thinkAt;
+        private int _inspected;
         private Rect _safeArea;
         private uint _seed;
         private string _message;
@@ -25,27 +29,18 @@ namespace PSW.Unity
         private bool _background;
 
         public BattleSnapshot Snapshot => _session.Snapshot;
+        public GeneratedMap Map { get; private set; }
+        public bool IsBotTurn => _bot != null && !Snapshot.Finished && Snapshot.Team == Team.B;
         public uint Seed => _seed;
         public double RemainingSeconds => _session.RemainingSeconds;
         double IMatchClock.Seconds => Time.realtimeSinceStartupAsDouble;
 
         private void Start()
         {
-            _ui = new BattleUi();
-            RectTransform backdrop = _ui.Box(transform, "Backdrop", 0, 0, 0, 0, BattleUi.Ink, 0).rectTransform;
-            backdrop.anchorMin = Vector2.zero;
-            backdrop.anchorMax = Vector2.one;
-            _layout = BattleUi.Node(transform, "Battle", 0, 0, 1760, 1000);
-            _layout.anchorMin = _layout.anchorMax = Vector2.one * 0.5f;
             Canvas.ForceUpdateCanvases();
             Fit();
-            _return.transform.SetParent(_layout, false);
-            BattleUi.Place((RectTransform)_return.transform, 1536, 24, 192, 90);
-            _return.image.sprite = _ui.RoundedSprite;
-            _return.image.type = Image.Type.Sliced;
-            _return.image.pixelsPerUnitMultiplier = 2;
-            _return.image.color = BattleUi.Slate;
-            _return.navigation = new Navigation { mode = Navigation.Mode.None };
+            _hud.Bind(this, _art);
+            _dialogs.Bind(this);
             StartMatch(NewSeed());
         }
 
@@ -55,7 +50,7 @@ namespace PSW.Unity
             _safeArea = Screen.safeArea;
             Vector2 ratio = new Vector2(canvas.width / Screen.width, canvas.height / Screen.height);
             Vector2 area = Vector2.Scale(_safeArea.size, ratio);
-            _layout.localScale = Vector3.one * Mathf.Min(area.x / 1760, area.y / 1000);
+            _layout.localScale = Vector3.one * Mathf.Min(area.x / _layout.rect.width, area.y / _layout.rect.height);
             _layout.anchoredPosition = Vector2.Scale(_safeArea.center, ratio) - canvas.size * 0.5f;
         }
 
@@ -64,34 +59,60 @@ namespace PSW.Unity
             return unchecked((uint)DateTime.UtcNow.Ticks);
         }
 
-        internal void StartMatch(uint seed)
+        internal void StartMatch(uint seed, bool manual = false, GeneratedMap previous = null)
         {
             ReleaseMatch();
-            _seed = seed;
             BattleConfig config = _rules.CreateConfig(BattleMap.Create(), BattleMap.NeighborOrder);
+            try
+            {
+                Map = manual ? null : previous == null ? MapGenerator.Generate(seed, config)
+                    : MapGenerator.Rematch(seed, config, previous);
+                config = Map?.Config ?? config;
+                _seed = Map?.Seed ?? seed;
+            }
+            catch (InvalidOperationException exception)
+            {
+                Debug.LogError(exception.Message);
+                enabled = false;
+                SceneNavigationButton.ShowMapErrorOnReturn();
+                ReturnToMenu();
+                return;
+            }
+
+            if (Map != null)
+            {
+                MapRecord.Save(Map);
+            }
+
+            _bot = manual ? null : new BotPlanner(_weights.Copy());
+            _inspected = -1;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             const bool diagnostics = true;
 #else
             const bool diagnostics = false;
 #endif
-            CommandProcessor processor = new CommandProcessor(config, seed, diagnostics);
+            CommandProcessor processor = new CommandProcessor(config, _seed, diagnostics, manual ? (Team?)null : Team.A);
             _session = new BattleSession(processor, this);
             _session.Changed += OnChanged;
             _session.SetPaused(PauseReason.Background, _background);
-            if (_hud == null)
-            {
-                _hud = new BattleHud(_ui, _layout, _art, this, Snapshot);
-                _dialogs = new BattleDialogs(_ui, _layout, this);
-            }
-
+            _hud.LoadMap(config.Board);
             _dialogs.Hide();
             _nextAction = 0;
-            _message = "Вы управляете обоими флотами. Нажмите второй корабль для перестановки.";
+            _message = manual ? "Ручной режим M1. Вы управляете обоими флотами."
+                : "Вы играете за синих. Для перестановки нажмите второй корабль в своей очереди.";
+            DelayBot();
             Refresh();
         }
 
         internal void SelectCell(int cell)
         {
+            if (IsBotTurn)
+            {
+                _inspected = Snapshot.Occupant(cell);
+                Refresh();
+                return;
+            }
+
             int version = Snapshot.Version;
             _session.SelectCell(cell);
             if (version == Snapshot.Version)
@@ -102,6 +123,13 @@ namespace PSW.Unity
 
         internal void SelectQueue(int id)
         {
+            if (IsBotTurn)
+            {
+                _inspected = id;
+                Refresh();
+                return;
+            }
+
             int version = Snapshot.Version;
             _session.SelectQueue(id);
             if (version == Snapshot.Version)
@@ -112,7 +140,7 @@ namespace PSW.Unity
 
         internal void Confirm()
         {
-            if (!_session.CanAct || Time.unscaledTimeAsDouble < _nextAction)
+            if (IsBotTurn || !_session.CanAct || Time.unscaledTimeAsDouble < _nextAction)
             {
                 return;
             }
@@ -136,7 +164,7 @@ namespace PSW.Unity
 
         internal void EndTurn()
         {
-            if (_session.CanAct)
+            if (!IsBotTurn && _session.CanAct)
             {
                 Submit(CommandKind.EndTurn);
             }
@@ -165,7 +193,8 @@ namespace PSW.Unity
 
         internal void Rematch()
         {
-            StartMatch(NewSeed());
+            uint seed = NewSeed();
+            StartMatch(seed == _seed ? unchecked(seed + 1) : seed, _bot == null, Map);
         }
 
         internal void ReturnToMenu()
@@ -179,7 +208,7 @@ namespace PSW.Unity
             _session.SetPaused(PauseReason.User, true);
             if (!Snapshot.Finished)
             {
-                _dialogs.DebugPanel(Snapshot, _seed, _session.Selection?.Ship ?? -1);
+                _dialogs.DebugPanel(Snapshot, _seed, _session.Selection?.Ship ?? _inspected);
             }
         }
 
@@ -204,6 +233,24 @@ namespace PSW.Unity
 
             _session.Tick();
             _hud.UpdateClock(RemainingSeconds);
+            if (IsBotTurn && _session.CanAct && RemainingSeconds <= _thinkAt)
+            {
+                // One decision per settled snapshot. No queued tail survives an attack or a new turn.
+                BattleCommand? command = _bot.Choose(Snapshot, Math.Min(90, RemainingSeconds * 1000));
+                if (command.HasValue)
+                {
+                    CommandResult result = _session.Submit(command.Value);
+                    if (!result.Accepted && IsBotTurn && _session.CanAct)
+                    {
+                        Submit(CommandKind.EndTurn);
+                    }
+                }
+            }
+        }
+
+        private void DelayBot()
+        {
+            _thinkAt = Math.Max(0, RemainingSeconds - 0.6);
         }
 
         private void OnApplicationPause(bool paused)
@@ -214,7 +261,13 @@ namespace PSW.Unity
 
         private void OnChanged(CommandResult result)
         {
+            DelayBot();
+            _inspected = -1;
             BattleEvent first = result.Events[0];
+            if (_bot != null && first.Ship < Board.FleetSize)
+            {
+                TutorialHints.Record(first.Kind);
+            }
             string actor = BattleHud.ClassName(Snapshot.Ships[first.Ship].Class);
             switch (first.Kind)
             {
@@ -246,7 +299,7 @@ namespace PSW.Unity
             Refresh();
             if (Snapshot.Finished)
             {
-                _dialogs.Result(Snapshot);
+                _dialogs.Result(Snapshot, _bot != null);
             }
         }
 
@@ -259,7 +312,8 @@ namespace PSW.Unity
                 message = "Отладка   /   " + BattleDialogs.ModeName(Snapshot.ShotOverride) + "     " + message;
             }
 #endif
-            _hud.Display(Snapshot, _session.Selection, _seed, message);
+            _hud.Display(Snapshot, _session.Selection, _seed, message, IsBotTurn, _inspected,
+                _bot != null ? TutorialHints.Next(Snapshot) : null);
             _hud.UpdateClock(RemainingSeconds);
         }
 
@@ -270,13 +324,13 @@ namespace PSW.Unity
                 _session.Changed -= OnChanged;
                 _session.Dispose();
                 _session = null;
+                _bot = null;
             }
         }
 
         private void OnDestroy()
         {
             ReleaseMatch();
-            _ui?.Dispose();
         }
     }
 }

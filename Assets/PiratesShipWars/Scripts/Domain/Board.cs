@@ -20,6 +20,7 @@ namespace PSW.Domain
                 throw new ArgumentException("Expected 84 cells.", nameof(tiles));
             }
 
+            List<int> obstacles = new List<int>();
             _tiles = new Terrain[Size];
             for (int i = 0; i < Size; i++)
             {
@@ -29,7 +30,13 @@ namespace PSW.Domain
                 }
 
                 _tiles[i] = tiles[i];
+                if (tiles[i] != Terrain.Water)
+                {
+                    obstacles.Add(i);
+                }
             }
+
+            Obstacles = obstacles.AsReadOnly();
 
             for (int id = 0; id < ShipCount; id++)
             {
@@ -40,7 +47,46 @@ namespace PSW.Domain
             }
         }
 
+        public static int Neighbor(int cell, Direction direction)
+        {
+            int x = cell % Board.Width;
+            int y = cell / Board.Width;
+            switch (direction)
+            {
+                case Direction.North:
+                    return Board.Cell(x, y + 1);
+                case Direction.East:
+                    return Board.Cell(x + 1, y);
+                case Direction.South:
+                    return Board.Cell(x, y - 1);
+                case Direction.West:
+                    return Board.Cell(x - 1, y);
+                default:
+                    throw new ArgumentOutOfRangeException(nameof(direction));
+            }
+        }
+
+        public IReadOnlyList<int> Obstacles { get; }
         public Terrain this[int cell] => _tiles[cell];
+
+        public bool SameLayout(Board other)
+        {
+            if (other == null || Obstacles.Count != other.Obstacles.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < Obstacles.Count; i++)
+            {
+                int cell = Obstacles[i];
+                if (_tiles[cell] != other[cell])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         public static bool Contains(int cell)
         {

@@ -7,11 +7,11 @@ namespace PSW.Domain
     {
         private uint _state;
 
-        private BattleRandom(uint seed, uint stream)
+        private BattleRandom(uint seed, uint stream, uint attempt = 0)
         {
             uint hash = Mix(2166136261u, seed);
             hash = Mix(hash, stream);
-            hash = Mix(hash, 0); // Attempt zero for both match streams.
+            hash = Mix(hash, attempt);
             _state = hash == 0 ? 1u : hash;
         }
 
@@ -24,6 +24,11 @@ namespace PSW.Domain
         public static BattleRandom Combat(uint seed)
         {
             return new BattleRandom(seed, 2);
+        }
+
+        internal static BattleRandom Map(uint seed, uint attempt)
+        {
+            return new BattleRandom(seed, 3, attempt);
         }
 
         public int NextInt(int exclusiveMax)

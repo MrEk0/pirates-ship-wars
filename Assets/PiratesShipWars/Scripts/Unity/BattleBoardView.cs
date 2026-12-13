@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using PSW.Application;
 using PSW.Domain;
 using TMPro;
@@ -7,43 +8,52 @@ using UnityEngine.UI;
 
 namespace PSW.Unity
 {
+    [System.Serializable]
     internal sealed class BattleBoardView
     {
-        private readonly BattleOcean _ocean;
-        private readonly RectTransform[] _pieces = new RectTransform[Board.ShipCount];
-        private readonly Image[] _badges = new Image[Board.ShipCount];
-        private readonly TMP_Text[] _health = new TMP_Text[Board.ShipCount];
+        [SerializeField] private BattleOcean _ocean;
+        [SerializeField] private RectTransform[] _pieces = new RectTransform[Board.ShipCount];
+        [SerializeField] private Image[] _badges = new Image[Board.ShipCount];
+        [SerializeField] private TMP_Text[] _health = new TMP_Text[Board.ShipCount];
 
-        internal BattleBoardView(BattleUi ui, Transform parent, BattleArt art, Board board, Action<int> select)
+        private readonly List<RectTransform> _terrain = new List<RectTransform>();
+
+        internal void Bind(Action<int> select)
         {
-            const int size = BattleOcean.Step;
-            ui.Box(parent, "Chart edge", 29, 133, Board.Width * size + 6, Board.Height * size + 6,
-                BattleUi.Slate, 0);
-            RectTransform sea = BattleUi.Node(parent, "Sea", 32, 136, Board.Width * size, Board.Height * size);
-            _ocean = sea.gameObject.AddComponent<BattleOcean>();
             _ocean.Bind(select);
+        }
 
-            for (int cell = 0; cell < Board.Size; cell++)
+        internal void LoadMap(BattleArt art, Board board)
+        {
+            foreach (RectTransform obstacle in _terrain)
             {
-                art.DrawObstacle(sea, cell, board[cell]);
+                obstacle.gameObject.SetActive(false);
+                UnityEngine.Object.Destroy(obstacle.gameObject);
             }
 
-            for (int id = 0; id < Board.ShipCount; id++)
+            _terrain.Clear();
+            for (int cell = 0; cell < Board.Size; cell++)
             {
-                Team team = (Team)(id / Board.FleetSize);
-                RectTransform piece = BattleUi.Node(sea, "Ship " + id, 0, 0, size, size);
-                _pieces[id] = piece;
-                int length = 72 + id % Board.FleetSize * 10;
-                ui.Box(piece, "Shadow", (size - length) / 2f, 47, length, 38, new Color(0, 0.1f, 0.15f, 0.31f), 18);
-                BattleUi.Picture(piece, art.Ship(team), 23, 60 - length / 2f, 60, length, team == Team.A ? -90 : 90);
-                _badges[id] = ui.Box(piece, "Hull", 13, 1, 80, 29, BattleUi.Ink, 10);
-                _health[id] = BattleUi.Label(piece, "HP", 13, 1, 80, 29, "", 21, BattleUi.White);
+                if (board[cell] == PSW.Domain.Terrain.Water)
+                {
+                    continue;
+                }
+
+                RectTransform obstacle = UnityEngine.Object.Instantiate(art.Obstacle(board[cell]), _ocean.transform);
+                obstacle.SetAsFirstSibling();
+                obstacle.anchoredPosition = Position(cell);
+                _terrain.Add(obstacle);
             }
         }
 
-        internal void Display(BattleSnapshot state, BattleSelection selection)
+        private static Vector2 Position(int cell)
         {
-            _ocean.Display(state, selection);
+            return BattleOcean.Step * new Vector2(cell % Board.Width + 0.5f, cell / Board.Width - Board.Height + 0.5f);
+        }
+
+        internal void Display(BattleSnapshot state, BattleSelection selection, bool inspectOnly, int inspected)
+        {
+            _ocean.Display(state, selection, inspectOnly, inspected);
             foreach (ShipSnapshot ship in state.Ships)
             {
                 int id = ship.Id;
@@ -54,9 +64,7 @@ namespace PSW.Unity
                     continue;
                 }
 
-                const int size = BattleOcean.Step;
-                BattleUi.Place(piece, ship.Cell % Board.Width * size,
-                    (Board.Height - 1 - ship.Cell / Board.Width) * size, size, size);
+                piece.anchoredPosition = Position(ship.Cell);
                 _badges[id].color = ship.IsArmored ? BattleUi.Mint
                     : ship.Team == Team.A ? BattleUi.Rgb(0x10385F) : BattleUi.Rgb(0x742D37);
                 _health[id].color = ship.IsArmored ? BattleUi.Ink : BattleUi.White;

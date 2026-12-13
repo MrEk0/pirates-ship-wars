@@ -6,13 +6,15 @@ namespace PSW.Domain
     public sealed class CommandProcessor
     {
         private readonly bool _allowDebug;
+        private readonly Team? _human;
         private readonly Func<double> _nextRoll;
         private MatchState _state;
 
-        public CommandProcessor(BattleConfig config, uint seed, bool allowDebug = false)
+        public CommandProcessor(BattleConfig config, uint seed, bool allowDebug = false, Team? human = null)
             : this(config, BattleRandom.Initiative(seed), allowDebug)
         {
             _state.CombatRandom = BattleRandom.Combat(seed);
+            _human = human;
         }
 
         public CommandProcessor(BattleConfig config, Team initiative, Func<double> nextRoll, bool allowDebug = false)
@@ -29,6 +31,26 @@ namespace PSW.Domain
             TurnRules.Start(_state, events);
             Snapshot = new BattleSnapshot(_state);
             InitialEvents = events.AsReadOnly();
+        }
+
+        private CommandProcessor(BattleSnapshot snapshot, bool hit)
+        {
+            Snapshot = snapshot;
+            _state = new MatchState(snapshot);
+            _nextRoll = hit ? (Func<double>)(() => 0) : () => 0.999999;
+            InitialEvents = Array.Empty<BattleEvent>();
+        }
+
+        public static BattleSnapshot Forecast(BattleSnapshot snapshot, BattleCommand command, bool hit = true)
+        {
+            CommandProcessor simulation = new CommandProcessor(snapshot, hit);
+            CommandResult result = simulation.TryExecute(command);
+            if (!result.Accepted)
+            {
+                throw new InvalidOperationException($"Illegal forecast: {command.Kind} ({result.Reason}).");
+            }
+
+            return result.Snapshot;
         }
 
         public BattleSnapshot Snapshot { get; private set; }
@@ -172,7 +194,7 @@ namespace PSW.Domain
                     break;
                 case CommandKind.Surrender:
                     events.Add(new BattleEvent(state, BattleEventKind.Surrendered, state.ActiveId));
-                    MatchResult result = state.Team == Team.A ? MatchResult.VictoryB : MatchResult.VictoryA;
+                    MatchResult result = (_human ?? state.Team) == Team.A ? MatchResult.VictoryB : MatchResult.VictoryA;
                     TurnRules.Finish(state, result, events);
                     break;
                 case CommandKind.SetHealth:

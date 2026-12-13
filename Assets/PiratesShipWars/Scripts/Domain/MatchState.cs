@@ -59,6 +59,42 @@ namespace PSW.Domain
             }
         }
 
+        // A forecast starts only from public information. It never inherits the live combat stream.
+        internal MatchState(BattleSnapshot snapshot)
+        {
+            Config = snapshot.Config;
+            Version = snapshot.Version;
+            Turn = snapshot.Turn;
+            Team = snapshot.Team;
+            ActiveId = snapshot.ActiveId;
+            Points = snapshot.Points;
+            Moved = snapshot.Moved;
+            Fired = snapshot.Fired;
+            Committed = snapshot.Committed;
+            Pairs = snapshot.Pairs;
+            QuietPairs = snapshot.QuietPairs;
+            PairDamage = snapshot.PairDamage;
+            Result = snapshot.Result;
+            foreach (ShipSnapshot ship in snapshot.Ships)
+            {
+                Ships[ship.Id] = new ShipState(ship.Id, ship.Health)
+                {
+                    Cell = ship.Cell,
+                    ArmorUntil = ship.ArmorUntil
+                };
+                Ships[ship.Id].EndCells.AddRange(ship.EndCells);
+            }
+
+            for (int i = 0; i < Fleets.Length; i++)
+            {
+                FleetSnapshot fleet = snapshot.Fleets[i];
+                Fleets[i].Remaining.AddRange(fleet.Remaining);
+                Fleets[i].SwapUsed = fleet.SwapUsed;
+                Fleets[i].LastActivated = fleet.LastActivated;
+                Fleets[i].Cycle = fleet.Cycle;
+            }
+        }
+
         internal BattleConfig Config { get; }
         internal BattleRandom CombatRandom { get; set; }
         internal ShipState[] Ships { get; private set; } = new ShipState[Board.ShipCount];
