@@ -1,0 +1,17 @@
+{
+    "name": "PSW.Tests.EditMode",
+    "rootNamespace": "PSW.Tests.EditMode",
+    "references": [
+        "PSW.Domain",
+        "PSW.Application",
+        "PSW.AI",
+        "PSW.Unity"
+    ],
+    "autoReferenced": false,
+    "includePlatforms": [
+        "Editor"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

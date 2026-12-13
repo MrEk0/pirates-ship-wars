@@ -1,0 +1,11 @@
+{
+    "name": "PSW.Unity",
+    "rootNamespace": "PSW.Unity",
+    "references": [
+        "PSW.Domain",
+        "PSW.Application",
+        "PSW.AI",
+        "UnityEngine.UI"
+    ],
+    "autoReferenced": false
+}

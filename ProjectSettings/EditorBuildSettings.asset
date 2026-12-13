@@ -6,8 +6,11 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/PiratesShipWars/Scenes/MainMenu.unity
+    guid: f614c2ba76b72f74f8b73ebaf6f26c74
+  - enabled: 1
+    path: Assets/PiratesShipWars/Scenes/Battle.unity
+    guid: 4d37bb6bf47536a4595f008b0f85d698
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

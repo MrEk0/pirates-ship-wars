@@ -1,0 +1,10 @@
+{
+    "name": "PSW.AI",
+    "rootNamespace": "PSW.AI",
+    "references": [
+        "PSW.Domain"
+    ],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "noEngineReferences": true
+}

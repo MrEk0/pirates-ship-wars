@@ -1,0 +1,10 @@
+{
+    "name": "PSW.Application",
+    "rootNamespace": "PSW.Application",
+    "references": [
+        "PSW.Domain"
+    ],
+    "autoReferenced": false,
+    "overrideReferences": true,
+    "noEngineReferences": true
+}

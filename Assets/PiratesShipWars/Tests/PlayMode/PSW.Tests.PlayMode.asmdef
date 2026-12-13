@@ -1,0 +1,13 @@
+{
+    "name": "PSW.Tests.PlayMode",
+    "rootNamespace": "PSW.Tests.PlayMode",
+    "references": [
+        "PSW.Unity",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}
