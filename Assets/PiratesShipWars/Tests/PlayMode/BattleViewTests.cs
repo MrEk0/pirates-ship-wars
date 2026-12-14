@@ -83,12 +83,14 @@ namespace PSW.Tests.PlayMode
             Assert.That(PlayerPrefs.GetInt(TipsKey), Is.Zero);
             TapCell(1, 2);
             Assert.That(PlayerPrefs.GetInt(TipsKey), Is.EqualTo(1));
+            Assert.That(_battle.IsAnimating, Is.True);
+            yield return Settle();
             Assert.That(Label("Details"), Does.Contain("Укрепление"));
             Click("End turn");
             Assert.That(PlayerPrefs.GetInt(TipsKey), Is.EqualTo(9));
             Assert.That(_battle.IsBotTurn, Is.True);
             double deadline = Time.realtimeSinceStartupAsDouble + 8;
-            while (_battle.IsBotTurn && Time.realtimeSinceStartupAsDouble < deadline)
+            while ((_battle.IsBotTurn || _battle.IsAnimating) && Time.realtimeSinceStartupAsDouble < deadline)
             {
                 yield return null;
             }
@@ -116,10 +118,17 @@ namespace PSW.Tests.PlayMode
             _battle = Object.FindFirstObjectByType<BattleBootstrap>();
             Assert.That(_battle.Map, Is.Not.Null);
             yield return AgainstBot("7");
+            Click("Diagnostics");
+            yield return null;
+            Click("Speed");
+            Assert.That(Label("Speed/Label"), Is.EqualTo("Скорость x6"));
+            AssertLabels();
+            Click("Close debug");
+            yield return null;
             deadline = Time.realtimeSinceStartupAsDouble + 120;
             while (!_battle.Snapshot.Finished && Time.realtimeSinceStartupAsDouble < deadline)
             {
-                if (!_battle.IsBotTurn)
+                if (!_battle.IsBotTurn && !_battle.IsAnimating)
                 {
                     Click("End turn");
                 }
@@ -127,7 +136,7 @@ namespace PSW.Tests.PlayMode
                 yield return null;
             }
 
-            yield return null;
+            yield return Settle();
             Assert.That(_battle.Snapshot.Result, Is.EqualTo(MatchResult.VictoryB));
             Assert.That(Label("Winner"), Is.EqualTo("Поражение"));
             AssertLabels();
@@ -171,6 +180,176 @@ namespace PSW.Tests.PlayMode
             Click("New seed");
             yield return null;
             Assert.That(_battle.Map.Seed, Is.EqualTo(uint.Parse(seed)));
+        }
+
+        [UnityTest]
+        public IEnumerator Motion_FreezesTimeRejectsOrdersAndIgnoresStaleCompletion()
+        {
+            BattleOcean ocean = _sea.GetComponent<BattleOcean>();
+            BattleSnapshot initial = _battle.Snapshot;
+            Move(3, 1);
+            BattleSnapshot committed = _battle.Snapshot;
+            BattlePlayback first = _battle.Playback;
+            Assert.That(first, Is.Not.Null);
+            Assert.That(ocean.Presented, Is.SameAs(initial));
+            Assert.That(committed.Active.Cell, Is.EqualTo(Board.Cell(3, 1)));
+            _battle.StepPlayback(0.12f);
+            Vector2 halfway = ocean.Ships[0].Position;
+            Assert.That(halfway.x, Is.EqualTo(BattleOcean.Center(Board.Cell(1, 1)).x + 53).Within(1));
+            double time = _battle.RemainingSeconds;
+            Click("Action");
+            Click("End turn");
+            TapCell(3, 1);
+            Assert.That(_battle.Snapshot, Is.SameAs(committed));
+            Click("Pause");
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.That(_battle.RemainingSeconds, Is.EqualTo(time));
+            Assert.That(ocean.Ships[0].Position, Is.EqualTo(halfway));
+            Click("Resume");
+            yield return Settle();
+            Assert.That(ocean.Presented, Is.SameAs(committed));
+            Assert.That(ocean.Ships[0].Position, Is.EqualTo(BattleOcean.Center(committed.Active.Cell)));
+            TapCell(3, 1);
+            _battle.Complete(first);
+            Assert.That(ocean.Presented, Is.SameAs(committed));
+            _battle.StartMatch(7, true);
+            Move(1, 2);
+            BattlePlayback next = _battle.Playback;
+            _battle.Complete(first);
+            Assert.That(_battle.Playback, Is.SameAs(next));
+            _battle.StepPlayback(5.1f);
+            Assert.That(next.Expired, Is.True);
+            Assert.That(_battle.IsAnimating, Is.False);
+            Assert.That(ocean.Presented, Is.SameAs(_battle.Snapshot));
+            Assert.That(ocean.Ships[0].Position, Is.EqualTo(BattleOcean.Center(Board.Cell(1, 2))));
+        }
+
+        [UnityTest]
+        public IEnumerator CancelAndExit_ReleaseAnimationAndRestoreCurrentSnapshot()
+        {
+            Move(3, 1);
+            _battle.StepPlayback(0.11f);
+            _battle.CancelPlayback();
+            _battle.CancelPlayback();
+            Assert.That(_battle.IsAnimating, Is.False);
+            Assert.That(_sea.GetComponent<BattleOcean>().Presented, Is.SameAs(_battle.Snapshot));
+            Click("End turn");
+            Move(8, 5);
+            Assert.That(_battle.IsAnimating, Is.True);
+            Click("Return");
+            double deadline = Time.realtimeSinceStartupAsDouble + 10;
+            while (_battle != null && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(_battle == null, Is.True);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainMenu"));
+        }
+
+        [UnityTest]
+        public IEnumerator Landscape_SafeAreasKeepCellsSquareAndEdgeClicksOnBoard()
+        {
+            BattleOcean ocean = _sea.GetComponent<BattleOcean>();
+            BattleLayout layout = _sea.GetComponentInParent<BattleLayout>();
+            Rect canvas = ((RectTransform)layout.transform.parent).rect;
+            Vector3[] corners = new Vector3[4];
+            foreach (float aspect in new[] { 16f / 9, 19.5f / 9, 20f / 9, 4f / 3 })
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    float height = Mathf.Min(canvas.height, canvas.width / aspect);
+                    float width = height * aspect;
+                    float inset = width * 0.045f;
+                    Rect safe = new Rect(-width / 2 + (side < 0 ? inset : 0), -height * 0.48f,
+                        width - inset, height * 0.96f);
+                    layout.Fit(safe);
+                    yield return null;
+                    Assert.That(layout.Compact, Is.EqualTo(aspect < 1.5f));
+                    AssertLabels();
+                    _sea.GetWorldCorners(corners);
+                    float step = Vector3.Distance(corners[0], corners[3]) / Board.Width;
+                    Assert.That(Vector3.Distance(corners[0], corners[1]) / Board.Height, Is.EqualTo(step).Within(0.1f));
+                    foreach (string name in new[] { "Sea", "Pause", "End turn", "Return", "Action", "Queue A", "Queue B", "Diagnostics" })
+                    {
+                        RectTransform control = (RectTransform)GameObject.Find(name).transform;
+                        control.GetWorldCorners(corners);
+                        foreach (Vector3 point in corners)
+                        {
+                            Vector2 local = layout.transform.parent.InverseTransformPoint(point);
+                            Assert.That(safe.Contains(local), Is.True, name + " " + aspect + " " + side);
+                        }
+                    }
+
+                    RectTransform seed = (RectTransform)GameObject.Find("Seed").transform;
+                    seed.GetWorldCorners(corners);
+                    float seedRight = corners[2].x;
+                    ((RectTransform)GameObject.Find("Diagnostics").transform).GetWorldCorners(corners);
+                    Assert.That(seedRight, Is.LessThan(corners[0].x), "Seed overlaps debug button.");
+                    Assert.That(ocean.CellAt(_sea.rect.max), Is.EqualTo(-1));
+                    Assert.That(ocean.CellAt(_sea.rect.min - Vector2.one), Is.EqualTo(-1));
+                    foreach (int cell in new[] { 0, 11, 72, 83 })
+                    {
+                        Vector2 center = BattleOcean.Center(cell);
+                        Assert.That(ocean.CellAt(center), Is.EqualTo(cell));
+                        Vector2 rim = center + new Vector2(Mathf.Sign(center.x), Mathf.Sign(center.y)) * 52;
+                        Assert.That(ocean.CellAt(rim), Is.EqualTo(cell));
+                        Click(_sea, rim);
+                        Assert.That(ocean.SelectedCell, Is.EqualTo(cell));
+                    }
+
+                    TapCell(2, 1);
+                    Assert.That(Label("Order"), Is.EqualTo("Маршрут"));
+                    AssertLabels();
+                }
+            }
+
+            layout.Fit(canvas);
+        }
+
+        [UnityTest]
+        public IEnumerator Miss_UsesCommittedOutcomeAndPausesInBackground()
+        {
+            Turn(0, Board.Cell(4, 0));
+            Turn(3, Board.Cell(7, 6));
+            Turn(1);
+            Turn(4);
+            Turn(2);
+            Turn(5, Board.Cell(8, 1));
+            Move(6, 0);
+            StepToEnd();
+            for (int i = 0; i < 2; i++)
+            {
+                Click("Diagnostics");
+                yield return null;
+                Click("Shot mode");
+                yield return null;
+            }
+
+            Assert.That(_battle.Snapshot.ShotOverride, Is.EqualTo(ShotOverride.Miss));
+            int hp = _battle.Snapshot.Ships[5].Health;
+            TapCell(8, 1);
+            TapCell(8, 1);
+            BattlePlayback playback = _battle.Playback;
+            Assert.That(playback, Is.Not.Null);
+            _battle.StepPlayback(0.08f);
+            RectTransform shot = GameObject.Find("Shot").GetComponent<RectTransform>();
+            Assert.That(shot.GetComponent<Image>().enabled, Is.True);
+            Vector2 position = shot.anchoredPosition;
+            double remaining = _battle.RemainingSeconds;
+            _battle.SendMessage("OnApplicationPause", true);
+            _battle.StepPlayback(6);
+            yield return null;
+            Assert.That(_battle.Playback, Is.SameAs(playback));
+            Assert.That(shot.anchoredPosition, Is.EqualTo(position));
+            Assert.That(_battle.RemainingSeconds, Is.EqualTo(remaining));
+            _battle.SendMessage("OnApplicationPause", false);
+            _battle.StepPlayback(0.35f);
+            Assert.That(Label("Damage"), Is.EqualTo("Промах"));
+            AssertLabels();
+            StepToEnd();
+            Assert.That(_battle.Snapshot.Ships[5].Health, Is.EqualTo(hp));
+            Assert.That(GameObject.Find("Damage"), Is.Null);
         }
 
         [UnitySetUp]
@@ -238,14 +417,18 @@ namespace PSW.Tests.PlayMode
             Assert.That(_battle.Snapshot.Points, Is.EqualTo(4));
             AssertLabels();
             TapCell(4, 0);
+            yield return Settle();
             Move(7, 6);
+            yield return Settle();
             Assert.That(_battle.Snapshot.ActiveId, Is.EqualTo(1));
             Click("End turn");
             Click("End turn");
             Click("End turn");
             Move(8, 1);
+            yield return Settle();
             Assert.That(_battle.Snapshot.ActiveId, Is.Zero);
             Move(6, 0);
+            yield return Settle();
             TapCell(8, 1);
             Assert.That(Label("Action/Label"), Is.EqualTo("Атаковать"));
             Assert.That(Label("Details"), Does.Contain("80%"));
@@ -256,10 +439,16 @@ namespace PSW.Tests.PlayMode
             Input("HP input").text = "1";
             Click("Apply HP");
             Assert.That(_battle.Snapshot.Ships[5].Health, Is.EqualTo(1));
+            Assert.That(GameObject.Find("Ship 5").GetComponent<ShipView>().Smoking, Is.True);
             TapCell(8, 1);
             TapCell(8, 1);
-            yield return null;
             Assert.That(_battle.Snapshot.Ships[5].IsAlive, Is.False);
+            Assert.That(GameObject.Find("Ship 5"), Is.Not.Null);
+            _battle.StepPlayback(0.52f);
+            Assert.That(Label("Damage"), Is.EqualTo("-1"));
+            Assert.That(_battle.IsAnimating, Is.True);
+            Click("End turn");
+            yield return Settle();
             Assert.That(GameObject.Find("Ship 5"), Is.Null);
             Assert.That(_battle.Snapshot.Occupant(Board.Cell(8, 1)), Is.EqualTo(-1));
             Assert.That(_battle.Snapshot.Team, Is.EqualTo(Team.B));
@@ -350,6 +539,7 @@ namespace PSW.Tests.PlayMode
             if (destination >= 0)
             {
                 Move(destination % Board.Width, destination / Board.Width);
+                StepToEnd();
                 Assert.That(_battle.Snapshot.Ships[actor].Cell, Is.EqualTo(destination), "Turn " + turn);
             }
 
@@ -360,12 +550,38 @@ namespace PSW.Tests.PlayMode
                 Assert.That(Label("Action/Label"), Is.EqualTo("Атаковать"), "Turn " + turn);
                 AssertLabels();
                 TapCell(cell % Board.Width, cell / Board.Width);
+                StepToEnd();
             }
 
             if (!_battle.Snapshot.Finished && _battle.Snapshot.Turn == turn)
             {
                 Click("End turn");
             }
+        }
+
+        private IEnumerator Settle()
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 7;
+            while (_battle.IsAnimating && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(_battle.IsAnimating, Is.False);
+            yield return null;
+        }
+
+        private void StepToEnd()
+        {
+            BattlePlayback active = _battle.Playback;
+            Assert.That(active, Is.Not.Null);
+            for (int i = 0; i < 80 && _battle.IsAnimating; i++)
+            {
+                _battle.StepPlayback(0.05f);
+            }
+
+            Assert.That(active.Expired || _battle.IsAnimating, Is.False);
+            Assert.That(_sea.GetComponent<BattleOcean>().Presented, Is.SameAs(_battle.Snapshot));
         }
 
         private static IEnumerator SetSeed(string seed)

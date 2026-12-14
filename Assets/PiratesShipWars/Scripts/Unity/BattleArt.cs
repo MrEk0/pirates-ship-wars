@@ -7,13 +7,6 @@ namespace PSW.Unity
     [Serializable]
     internal sealed class BattleArt
     {
-        [SerializeField] private Sprite _blue;
-        [SerializeField] private Sprite _red;
-        internal Sprite Ship(Team team)
-        {
-            return team == Team.A ? _blue : _red;
-        }
-
         [SerializeField] private RectTransform _rockPrefab;
         [SerializeField] private RectTransform _islandPrefab;
 

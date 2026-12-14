@@ -36,7 +36,7 @@ namespace PSW.Unity
         internal void Bind(BattleBootstrap owner, BattleArt art)
         {
             _art = art;
-            _board.Bind(owner.SelectCell);
+            Ocean.Bind(owner.SelectCell);
             _blue.Bind(owner.SelectQueue);
             _red.Bind(owner.SelectQueue);
             _action.onClick.AddListener(owner.Confirm);
@@ -47,6 +47,16 @@ namespace PSW.Unity
 #else
             _diagnostics.gameObject.SetActive(false);
 #endif
+        }
+
+        internal BattleOcean Ocean => _board.Ocean;
+
+        internal void BlockOrders(bool moving)
+        {
+            _end.interactable = _action.interactable = _diagnostics.interactable = false;
+            _heading.text = moving ? "Манёвр" : "Залп";
+            _preview.text = moving ? "Корабль идёт\nпо маршруту." : "Корабль атакует.";
+            _caption.text = "Выполняется";
         }
 
         internal void LoadMap(Board board)
@@ -80,7 +90,8 @@ namespace PSW.Unity
         internal void Display(BattleSnapshot state, BattleSelection selection, uint seed, string message,
             bool botTurn, int inspected, string tip)
         {
-            _board.Display(state, selection, botTurn, inspected);
+            _diagnostics.interactable = true;
+            Ocean.Display(state, selection, botTurn, inspected);
             _blue.Display(state, selection);
             _red.Display(state, selection);
             _turn.text = "ХОД  " + state.Turn;
@@ -95,7 +106,7 @@ namespace PSW.Unity
             }
 
             _team.color = state.Team == Team.A ? BattleUi.Blue : BattleUi.Red;
-            _portrait.sprite = _art.Ship(actor.Team);
+            _portrait.sprite = Ocean.Ships[actor.Id].Portrait;
             _name.text = ClassName(actor.Class);
             _health.text = $"HP   {actor.Health} / {stats.MaxHealth}";
             _stats.text = $"Дальность {stats.Range}   Урон {stats.Damage}   Шаг {stats.MoveCost} ОД";

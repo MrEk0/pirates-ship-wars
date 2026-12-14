@@ -23,6 +23,8 @@ namespace PSW.Unity
         [SerializeField] private TMP_Text _ship;
         [SerializeField] private TMP_Text _hint;
         [SerializeField] private TMP_Text _mode;
+        [SerializeField] private Button _speed;
+        [SerializeField] private TMP_Text _speedLabel;
         private BattleSnapshot _snapshot;
         private int _id;
 #endif
@@ -62,6 +64,11 @@ namespace PSW.Unity
             });
             _changeMode.onClick.AddListener(() =>
                 owner.DebugCommand(CommandKind.SetShotOverride, -1, ((int)_snapshot.ShotOverride + 1) % 3));
+            _speed.onClick.AddListener(() =>
+            {
+                owner.ToggleSpeed();
+                SpeedLabel(owner.FastForward);
+            });
             _close.onClick.AddListener(owner.Resume);
 #endif
             Hide();
@@ -91,9 +98,10 @@ namespace PSW.Unity
 #endif
         }
 
-        internal void Pause(BattleSnapshot state)
+        internal void Pause(BattleSnapshot state, bool finished)
         {
             Hide();
+            _surrender.interactable = !finished;
             _pausedTeam.text = $"Ход {state.Turn}     {BattleHud.TeamName(state.Team)}";
             _pause.SetActive(true);
             _shade.SetActive(true);
@@ -115,8 +123,14 @@ namespace PSW.Unity
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        internal void DebugPanel(BattleSnapshot state, uint seed, int selected)
+        private void SpeedLabel(bool fast)
         {
+            _speedLabel.text = fast ? "Скорость x6" : "Скорость x1";
+        }
+
+        internal void DebugPanel(BattleSnapshot state, uint seed, int selected, bool fast)
+        {
+            SpeedLabel(fast);
             Hide();
             _snapshot = state;
             _id = (uint)selected < Board.ShipCount && state.Ships[selected].IsAlive ? selected : state.ActiveId;

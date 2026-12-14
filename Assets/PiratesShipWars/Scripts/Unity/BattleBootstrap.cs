@@ -17,7 +17,14 @@ namespace PSW.Unity
         [SerializeField] private BotWeightsAsset _weights;
         [SerializeField] private BattleHud _hud;
         [SerializeField] private BattleDialogs _dialogs;
-        [SerializeField] private RectTransform _layout;
+        [SerializeField] private BattleLayout _layout;
+        private BattlePlayback _action;
+        private bool _modal;
+        private Vector2 _screen;
+        private double _lastFrame;
+        internal BattlePlayback Playback => _action;
+        internal bool FastForward { get; private set; }
+        public bool IsAnimating => _action != null;
         private BattleSession _session;
         private BotPlanner _bot;
         private double _thinkAt;
@@ -48,10 +55,10 @@ namespace PSW.Unity
         {
             Rect canvas = ((RectTransform)transform).rect;
             _safeArea = Screen.safeArea;
-            Vector2 ratio = new Vector2(canvas.width / Screen.width, canvas.height / Screen.height);
-            Vector2 area = Vector2.Scale(_safeArea.size, ratio);
-            _layout.localScale = Vector3.one * Mathf.Min(area.x / _layout.rect.width, area.y / _layout.rect.height);
-            _layout.anchoredPosition = Vector2.Scale(_safeArea.center, ratio) - canvas.size * 0.5f;
+            _screen = new Vector2(Screen.width, Screen.height);
+            Vector2 ratio = canvas.size / _screen;
+            _layout.Fit(new Rect(Vector2.Scale(_safeArea.min, ratio) - canvas.size * 0.5f,
+                Vector2.Scale(_safeArea.size, ratio)));
         }
 
         private static uint NewSeed()
@@ -62,6 +69,8 @@ namespace PSW.Unity
         internal void StartMatch(uint seed, bool manual = false, GeneratedMap previous = null)
         {
             ReleaseMatch();
+            _modal = false;
+            _lastFrame = Time.realtimeSinceStartupAsDouble;
             BattleConfig config = _rules.CreateConfig(BattleMap.Create(), BattleMap.NeighborOrder);
             try
             {
@@ -106,6 +115,11 @@ namespace PSW.Unity
 
         internal void SelectCell(int cell)
         {
+            if (!_session.CanAct)
+            {
+                return;
+            }
+
             if (IsBotTurn)
             {
                 _inspected = Snapshot.Occupant(cell);
@@ -123,6 +137,11 @@ namespace PSW.Unity
 
         internal void SelectQueue(int id)
         {
+            if (!_session.CanAct)
+            {
+                return;
+            }
+
             if (IsBotTurn)
             {
                 _inspected = id;
@@ -173,21 +192,34 @@ namespace PSW.Unity
         internal void Pause()
         {
             _session.SetPaused(PauseReason.User, true);
-            if (!Snapshot.Finished)
+            if (!Snapshot.Finished || IsAnimating)
             {
-                _dialogs.Pause(Snapshot);
+                _modal = true;
+                _dialogs.Pause(_hud.Ocean.Presented, Snapshot.Finished);
             }
         }
 
         internal void Resume()
         {
             _dialogs.Hide();
+            _modal = false;
+            _lastFrame = Time.realtimeSinceStartupAsDouble;
             _session.SetPaused(PauseReason.User, false);
-            Refresh();
+            if (!IsAnimating)
+            {
+                Refresh();
+            }
         }
 
         internal void Surrender()
         {
+            if (Snapshot.Finished)
+            {
+                return;
+            }
+
+            CancelPlayback();
+            _modal = false;
             Submit(CommandKind.Surrender);
         }
 
@@ -199,16 +231,28 @@ namespace PSW.Unity
 
         internal void ReturnToMenu()
         {
+            CancelPlayback();
             _return.onClick.Invoke();
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void ToggleSpeed()
+        {
+            FastForward = !FastForward;
+        }
+
         internal void ShowDebug()
         {
+            if (IsAnimating)
+            {
+                return;
+            }
+
             _session.SetPaused(PauseReason.User, true);
             if (!Snapshot.Finished)
             {
-                _dialogs.DebugPanel(Snapshot, _seed, _session.Selection?.Ship ?? _inspected);
+                _modal = true;
+                _dialogs.DebugPanel(Snapshot, _seed, _session.Selection?.Ship ?? _inspected, FastForward);
             }
         }
 
@@ -226,11 +270,26 @@ namespace PSW.Unity
 
         private void Update()
         {
-            if (Screen.safeArea != _safeArea)
+            if (Screen.safeArea != _safeArea || Screen.width != _screen.x || Screen.height != _screen.y)
             {
                 Fit();
             }
 
+            double now = Time.realtimeSinceStartupAsDouble;
+            float seconds = (float)(now - _lastFrame);
+            _lastFrame = now;
+            if (_modal || _background)
+            {
+                return;
+            }
+
+            if (IsAnimating)
+            {
+                StepPlayback(seconds);
+                return;
+            }
+
+            _hud.Ocean.Tick(seconds);
             _session.Tick();
             _hud.UpdateClock(RemainingSeconds);
             if (IsBotTurn && _session.CanAct && RemainingSeconds <= _thinkAt)
@@ -250,11 +309,12 @@ namespace PSW.Unity
 
         private void DelayBot()
         {
-            _thinkAt = Math.Max(0, RemainingSeconds - 0.6);
+            _thinkAt = Math.Max(0, RemainingSeconds - (FastForward ? 0.1 : 0.6));
         }
 
         private void OnApplicationPause(bool paused)
         {
+            _lastFrame = Time.realtimeSinceStartupAsDouble;
             _background = paused;
             _session?.SetPaused(PauseReason.Background, paused);
         }
@@ -296,6 +356,69 @@ namespace PSW.Unity
                     break;
             }
 
+            if (first.Kind == BattleEventKind.ShipMoved || first.Kind == BattleEventKind.AttackResolved)
+            {
+                _session.SetPaused(PauseReason.Presentation, true);
+                _lastFrame = Time.realtimeSinceStartupAsDouble;
+                _action = new BattlePlayback(_hud.Ocean, first, Snapshot);
+                _hud.BlockOrders(_action.Moving);
+                return;
+            }
+
+            PresentSnapshot();
+        }
+
+        internal void StepPlayback(float seconds)
+        {
+            BattlePlayback current = _action;
+            if (current == null || _modal || _background)
+            {
+                return;
+            }
+
+            float speed = FastForward ? 6 : 1;
+            try
+            {
+                _hud.Ocean.Tick(seconds * speed);
+                if (!current.Advance(seconds, speed))
+                {
+                    return;
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                CancelPlayback();
+                return;
+            }
+
+            Complete(current);
+        }
+
+        internal void CancelPlayback()
+        {
+            if (_action != null)
+            {
+                _hud.Ocean.Effects.ResetEffects();
+                Complete(_action);
+            }
+        }
+
+        internal void Complete(BattlePlayback current)
+        {
+            // The instance identifies a single committed snapshot, even across a rematch.
+            if (current == null || current != _action || !current.IsCurrent(Snapshot))
+            {
+                return;
+            }
+
+            _action = null;
+            _session.SetPaused(PauseReason.Presentation, false);
+            PresentSnapshot();
+        }
+
+        private void PresentSnapshot()
+        {
             Refresh();
             if (Snapshot.Finished)
             {
@@ -321,6 +444,7 @@ namespace PSW.Unity
         {
             if (_session != null)
             {
+                _action = null;
                 _session.Changed -= OnChanged;
                 _session.Dispose();
                 _session = null;
