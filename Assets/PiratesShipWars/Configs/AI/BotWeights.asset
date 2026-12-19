@@ -20,3 +20,10 @@ MonoBehaviour:
   _blocking: 0.15
   _repeat: 0.15
   _swap: 0.1
+  _outcome: 4
+  _startPairs: 2
+  _fullPairs: 6
+  _tiedFactor: 0.5
+  _approachBonus: 0.75
+  _attackBonus: 0.1
+  _riskReduction: 0.95

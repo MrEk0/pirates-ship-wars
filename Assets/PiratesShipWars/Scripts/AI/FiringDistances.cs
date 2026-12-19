@@ -14,11 +14,13 @@ namespace PSW.AI
             _initial = initial;
         }
 
-        internal double Progress(ShipSnapshot actor)
+        internal double Progress(ShipSnapshot actor, bool lethalApproach = false)
         {
             int[] distances = _fields[actor.Id] ??= Build(actor);
             int start = _initial.Ships[actor.Id].Cell;
-            return Math.Max(-1, Math.Min(1, (distances[start] - distances[actor.Cell]) / (double)Board.Width));
+            // A longer approach without a shot is worth at most one step under lethal fire.
+            int steps = Math.Clamp(distances[start] - distances[actor.Cell], -Board.Width, lethalApproach ? 1 : Board.Width);
+            return steps / (double)Board.Width;
         }
 
         // One reverse BFS per possible actor. Every unobstructed firing position is a source.

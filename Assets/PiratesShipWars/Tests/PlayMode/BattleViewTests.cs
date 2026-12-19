@@ -125,9 +125,12 @@ namespace PSW.Tests.PlayMode
             AssertLabels();
             Click("Close debug");
             yield return null;
+            List<float> frames = new List<float>(4096);
+            long startBytes = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
             deadline = Time.realtimeSinceStartupAsDouble + 120;
             while (!_battle.Snapshot.Finished && Time.realtimeSinceStartupAsDouble < deadline)
             {
+                frames.Add(Time.unscaledDeltaTime * 1000);
                 if (!_battle.IsBotTurn && !_battle.IsAnimating)
                 {
                     Click("End turn");
@@ -141,6 +144,11 @@ namespace PSW.Tests.PlayMode
             Assert.That(Label("Winner"), Is.EqualTo("Поражение"));
             AssertLabels();
             TestContext.WriteLine("PvE final turn=" + _battle.Snapshot.Turn);
+            long endBytes = UnityEngine.Profiling.Profiler.GetTotalAllocatedMemoryLong();
+            frames.Sort();
+            Assert.That(frames.Count, Is.Positive);
+            TestContext.WriteLine(System.FormattableString.Invariant(
+                $"Editor PvE x6 frames={frames.Count} p50ms={frames[frames.Count / 2]:F3} p95ms={frames[(frames.Count * 95 - 1) / 100]:F3} peakMs={frames[frames.Count - 1]:F3} startBytes={startBytes} endBytes={endBytes}"));
             Click("Rematch");
             yield return null;
             Assert.That(_battle.Snapshot.Turn, Is.EqualTo(1));
@@ -351,6 +359,86 @@ namespace PSW.Tests.PlayMode
             Assert.That(_battle.Snapshot.Ships[5].Health, Is.EqualTo(hp));
             Assert.That(GameObject.Find("Damage"), Is.Null);
         }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator Pair_UsesSameMapBothInitiativesAndRecordsOnlyFinishedSessions()
+        {
+            var results = new List<MatchMetrics>();
+            _battle.StartPlaytest(7, Team.A, results.Add);
+            Board original = _battle.Map.Config.Board;
+            Assert.That(_battle.IsBotTurn, Is.False);
+            Assert.That(_battle.Studying, Is.True);
+            Assert.That(GameObject.Find("Diagnostics"), Is.Null);
+            yield return null;
+            Click("End turn");
+            double deadline = Time.realtimeSinceStartupAsDouble + 10;
+            while ((_battle.IsBotTurn || _battle.IsAnimating) && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(_battle.Snapshot.Turn, Is.EqualTo(3));
+            Click("Pause");
+            yield return null;
+            Click("Surrender");
+            yield return null;
+            Assert.That(results.Count, Is.EqualTo(1));
+            Assert.That(results[0].Seconds, Is.Positive);
+            Assert.That(results[0].Decisions, Is.Not.Empty);
+            Assert.That(results[0].Csv(true), Does.Contain(",A,VictoryB,Surrender,"));
+            _battle.StartPlaytest(7, Team.B, results.Add);
+            Assert.That(_battle.Map.Config.Board.SameLayout(original), Is.True);
+            Assert.That(_battle.IsBotTurn, Is.True);
+            yield return null;
+            Click("Pause");
+            yield return null;
+            Click("Surrender");
+            yield return null;
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(results[1].Csv(true), Does.Contain(",B,VictoryB,Surrender,"));
+            Assert.That(results[1].Commands, Is.EqualTo(1));
+            _battle.StartPlaytest(8, Team.A, results.Add);
+            _battle.StartMatch(7);
+            Assert.That(results.Count, Is.EqualTo(2));
+            Assert.That(_battle.Studying, Is.False);
+            Assert.That(GameObject.Find("Diagnostics"), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator WarmMenuToBattle_SamplesFiveLoadsWithFreshSessions()
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu");
+            yield return null;
+            for (int visit = 0; visit < 5; visit++)
+            {
+                double started = Time.realtimeSinceStartupAsDouble;
+                Click("Play");
+                yield return AwaitScene("Battle");
+                _battle = Object.FindFirstObjectByType<BattleBootstrap>();
+                Assert.That(_battle.Map, Is.Not.Null);
+                Assert.That(_battle.Snapshot.Turn, Is.EqualTo(1));
+                double ms = (Time.realtimeSinceStartupAsDouble - started) * 1000;
+                TestContext.WriteLine(System.FormattableString.Invariant(
+                    $"Editor warm load {visit + 1} seed={_battle.Seed} ms={ms:F3}"));
+                Click("Return");
+                yield return AwaitScene("MainMenu");
+                Assert.That(_battle == null, Is.True);
+            }
+        }
+
+        private static IEnumerator AwaitScene(string scene)
+        {
+            double deadline = Time.realtimeSinceStartupAsDouble + 15;
+            while (SceneManager.GetActiveScene().name != scene && Time.realtimeSinceStartupAsDouble < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(scene));
+        }
+#endif
 
         [UnitySetUp]
         public IEnumerator Load()

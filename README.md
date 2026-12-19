@@ -41,12 +41,25 @@
 
 Для надписей на Canvas используйте **TextMeshProUGUI**, для ссылок в коде — **TMP_Text**, для полей ввода — **TMP_InputField**. Проверяйте кириллицу и размеры подписей в Game View. Правила работы собраны в [AGENTS.md](AGENTS.md).
 
+## Парные матчи M4 в Editor
+
+1. В Unity откройте **Pirates Ship Wars → M4 → Парные матчи**. Окно можно закрепить рядом с Game View.
+2. Запустите Play и войдите в бой через **Играть против бота**. В окне серии нажмите **Начать партию 1**. Эта команда заменит текущий бой. Игрок управляет синими.
+3. Доиграйте до результата, включая возможную сдачу. Вернитесь в окно серии и нажмите **Начать партию 2**. Второй матч пройдёт на той же карте с другой инициативой. Для каждой следующей пары порядок первого хода меняется.
+4. Повторите для 20 пар. После выхода из Play серия продолжится с первого незаписанного матча. При выходе в меню до результата партия не засчитывается. Кнопка **Реванш** запускает обычный бой вне серии.
+
+Во время записи отключены подмена попаданий, правка HP и ускорение. С версии с адаптивными дуэлями итоги сохраняются локально в `TestResults/M4/Duel/Human.csv` после завершения первой партии. Прежняя серия в `TestResults/M4/Human.csv` остаётся отдельной. Чтобы не смешивать условия, сохраняйте неизменными правила и веса бота внутри серии.
+
+В EditMode тесты [PairedMatchTests](Assets/PiratesShipWars/Tests/EditMode/PairedMatchTests.cs) записывают в `TestResults/M4/Duel/` основную серию `BotVsBot.csv` (seed 0–99), контрольную `Validation.csv` (100–199) и сравнение тактик `Policies.csv`. Для каждой карты проверяются обе инициативы. [Исходный отчёт M4](Docs/M4-Report.md) и [результаты дуэлей](Docs/M4-Duel.md) содержат методику и ограничения замеров.
+
+В [BotWeights](Assets/PiratesShipWars/Configs/AI/BotWeights.asset) поле **Outcome** задаёт вес победы или поражения. В группе **Дуэль 1 на 1** настраиваются начало и максимум агрессии в парах ходов без урона, множитель при равных HP, бонусы сближения и выстрела, снижение штрафа за риск. После попадания с уроном бот сразу возвращается к обычной оценке. Изменения в Inspector влияют на следующий матч.
+
 ## Проект
 
 Код, тесты и ресурсы игры находятся в [Assets/PiratesShipWars](Assets/PiratesShipWars). Пакеты закреплены в [manifest.json](Packages/manifest.json) и [packages-lock.json](Packages/packages-lock.json). Для M0 используются URP 17.3.0 с Renderer2D, Input System 1.19.0, uGUI 2.0.0 и Unity Test Framework 1.6.0.
 
 Для первого APK потребуется добавить к этой версии Editor через Unity Hub модуль **Android Build Support** с **Android SDK & NDK Tools** и **OpenJDK**. Перед сборкой проверьте профиль Android, порядок сцен MainMenu → Battle и обе горизонтальные ориентации. Минимальную версию Android и устройства предстоит согласовать.
 
-[План MVP](Docs/MVP-Plan.md) · [Результаты M0](Docs/M0-Report.md) · [Результаты M1](Docs/M1-Report.md) · [Результаты M2](Docs/M2-Report.md) · [Результаты M3](Docs/M3-Report.md)
+[План MVP](Docs/MVP-Plan.md) · [Результаты M0](Docs/M0-Report.md) · [Результаты M1](Docs/M1-Report.md) · [Результаты M2](Docs/M2-Report.md) · [Результаты M3](Docs/M3-Report.md) · [Результаты M4](Docs/M4-Report.md)
 
 Графика Kenney Pirate Pack используется с [лицензией CC0](Docs/ThirdParty/Kenney-PiratePack-LICENSE.txt). Шрифт Liberation Sans входит в ресурсы TextMeshPro и распространяется по [лицензии OFL](Assets/PiratesShipWars/Art/TextMesh%20Pro/Fonts/LiberationSans%20-%20OFL.txt).

@@ -34,6 +34,11 @@ namespace PSW.Unity
         private string _message;
         private double _nextAction;
         private bool _background;
+#if UNITY_EDITOR
+        private MatchMetrics _study;
+        private Action<MatchMetrics> _saveStudy;
+        internal bool Studying => _study != null;
+#endif
 
         public BattleSnapshot Snapshot => _session.Snapshot;
         public GeneratedMap Map { get; private set; }
@@ -66,7 +71,20 @@ namespace PSW.Unity
             return unchecked((uint)DateTime.UtcNow.Ticks);
         }
 
-        internal void StartMatch(uint seed, bool manual = false, GeneratedMap previous = null)
+#if UNITY_EDITOR
+        internal void StartPlaytest(uint seed, Team initiative, Action<MatchMetrics> save)
+        {
+            FastForward = false;
+            StartMatch(seed, initiative: initiative);
+            if (_session != null)
+            {
+                _study = new MatchMetrics(seed, Snapshot);
+                _saveStudy = save;
+            }
+        }
+#endif
+
+        internal void StartMatch(uint seed, bool manual = false, GeneratedMap previous = null, Team? initiative = null)
         {
             ReleaseMatch();
             _modal = false;
@@ -96,11 +114,13 @@ namespace PSW.Unity
             _bot = manual ? null : new BotPlanner(_weights.Copy());
             _inspected = -1;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            const bool diagnostics = true;
+            bool diagnostics = !initiative.HasValue;
+            _hud.SetDiagnostics(diagnostics);
 #else
             const bool diagnostics = false;
 #endif
-            CommandProcessor processor = new CommandProcessor(config, _seed, diagnostics, manual ? (Team?)null : Team.A);
+            CommandProcessor processor = new CommandProcessor(config, _seed, diagnostics,
+                manual ? (Team?)null : Team.A, initiative);
             _session = new BattleSession(processor, this);
             _session.Changed += OnChanged;
             _session.SetPaused(PauseReason.Background, _background);
@@ -283,6 +303,12 @@ namespace PSW.Unity
                 return;
             }
 
+#if UNITY_EDITOR
+            if (_study != null)
+            {
+                _study.Seconds += seconds;
+            }
+#endif
             if (IsAnimating)
             {
                 StepPlayback(seconds);
@@ -295,7 +321,13 @@ namespace PSW.Unity
             if (IsBotTurn && _session.CanAct && RemainingSeconds <= _thinkAt)
             {
                 // One decision per settled snapshot. No queued tail survives an attack or a new turn.
+#if UNITY_EDITOR
+                double started = Time.realtimeSinceStartupAsDouble;
+#endif
                 BattleCommand? command = _bot.Choose(Snapshot, Math.Min(90, RemainingSeconds * 1000));
+#if UNITY_EDITOR
+                _study?.Decision((Time.realtimeSinceStartupAsDouble - started) * 1000);
+#endif
                 if (command.HasValue)
                 {
                     CommandResult result = _session.Submit(command.Value);
@@ -321,6 +353,9 @@ namespace PSW.Unity
 
         private void OnChanged(CommandResult result)
         {
+#if UNITY_EDITOR
+            _study?.Record(result);
+#endif
             DelayBot();
             _inspected = -1;
             BattleEvent first = result.Events[0];
@@ -423,6 +458,16 @@ namespace PSW.Unity
             if (Snapshot.Finished)
             {
                 _dialogs.Result(Snapshot, _bot != null);
+#if UNITY_EDITOR
+                if (_study != null)
+                {
+                    MatchMetrics complete = _study;
+                    _study = null;
+                    Action<MatchMetrics> save = _saveStudy;
+                    _saveStudy = null;
+                    save(complete);
+                }
+#endif
             }
         }
 
@@ -442,6 +487,10 @@ namespace PSW.Unity
 
         private void ReleaseMatch()
         {
+#if UNITY_EDITOR
+            _study = null;
+            _saveStudy = null;
+#endif
             if (_session != null)
             {
                 _action = null;

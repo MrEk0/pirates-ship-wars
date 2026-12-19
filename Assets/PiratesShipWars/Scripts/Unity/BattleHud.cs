@@ -49,6 +49,13 @@ namespace PSW.Unity
 #endif
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void SetDiagnostics(bool enabled)
+        {
+            _diagnostics.gameObject.SetActive(enabled);
+        }
+#endif
+
         internal BattleOcean Ocean => _board.Ocean;
 
         internal void BlockOrders(bool moving)

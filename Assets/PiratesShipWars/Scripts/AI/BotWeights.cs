@@ -3,7 +3,7 @@ namespace PSW.AI
     public readonly struct BotWeights
     {
         public BotWeights(double damage, double sink, double risk, double loss,
-            double approach, double blocking, double repeat, double swap)
+            double approach, double blocking, double repeat, double swap, double outcome = 0, DuelWeights duel = default)
         {
             Damage = damage;
             Sink = sink;
@@ -13,6 +13,8 @@ namespace PSW.AI
             Blocking = blocking;
             Repeat = repeat;
             Swap = swap;
+            Outcome = outcome;
+            Duel = duel;
         }
 
         public double Damage { get; }
@@ -23,5 +25,7 @@ namespace PSW.AI
         public double Blocking { get; }
         public double Repeat { get; }
         public double Swap { get; }
+        public double Outcome { get; }
+        public DuelWeights Duel { get; }
     }
 }

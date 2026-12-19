@@ -10,8 +10,9 @@ namespace PSW.Domain
         private readonly Func<double> _nextRoll;
         private MatchState _state;
 
-        public CommandProcessor(BattleConfig config, uint seed, bool allowDebug = false, Team? human = null)
-            : this(config, BattleRandom.Initiative(seed), allowDebug)
+        public CommandProcessor(BattleConfig config, uint seed, bool allowDebug = false, Team? human = null,
+            Team? initiative = null)
+            : this(config, initiative ?? BattleRandom.Initiative(seed), allowDebug)
         {
             _state.CombatRandom = BattleRandom.Combat(seed);
             _human = human;
