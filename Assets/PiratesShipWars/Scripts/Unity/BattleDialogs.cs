@@ -52,7 +52,7 @@ namespace PSW.Unity
             _choose.onClick.AddListener(NextShip);
             _apply.onClick.AddListener(() =>
             {
-                int max = _snapshot.Config.Stats(_snapshot.Ships[_id].Class).MaxHealth;
+                int max = _snapshot.Ships[_id].Stats.MaxHealth;
                 if (int.TryParse(_health.text, out int hp) && hp >= 0 && hp <= max)
                 {
                     owner.DebugCommand(CommandKind.SetHealth, _id, hp);
@@ -162,7 +162,7 @@ namespace PSW.Unity
         private void DisplayShip()
         {
             ShipSnapshot ship = _snapshot.Ships[_id];
-            _ship.text = BattleHud.TeamName(ship.Team) + "     /     " + BattleHud.ClassName(ship.Class);
+            _ship.text = BattleHud.TeamName(ship.Team) + "     /     " + ship.Stats.DisplayName;
             _health.text = ship.Health.ToString();
         }
 #endif

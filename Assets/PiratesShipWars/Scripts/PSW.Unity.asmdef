@@ -1,10 +1,7 @@
 {
     "name": "PSW.Unity",
-    "rootNamespace": "PSW.Unity",
+    "rootNamespace": "PSW",
     "references": [
-        "PSW.Domain",
-        "PSW.Application",
-        "PSW.AI",
         "UnityEngine.UI",
         "Unity.TextMeshPro"
     ],

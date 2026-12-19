@@ -125,7 +125,7 @@ namespace PSW.Tests.EditMode
             Terrain[] cells = new Terrain[Board.Size];
             cells[Board.Cell(6, 1)] = Terrain.Rock;
             CommandProcessor game = Approach(cells);
-            Assert.That(CombatRules.LineOfFire(game.Snapshot.Config, ShipClass.Galleon,
+            Assert.That(CombatRules.LineOfFire(game.Snapshot.Config, game.Snapshot.Ships[5].Stats,
                 game.Snapshot.Ships[5].Cell, game.Snapshot.Active.Cell, false).Cover, Is.True);
             BattleCommand command = Decide(game);
             Assert.That(command.Kind, Is.EqualTo(CommandKind.Attack));
@@ -285,7 +285,7 @@ namespace PSW.Tests.EditMode
             }
 
             Assert.That(game.Snapshot.QuietPairs, Is.EqualTo(2));
-            Assert.That(game.Snapshot.Active.Class, Is.EqualTo(ShipClass.Frigate));
+            Assert.That(game.Snapshot.Active.Stats.TypeId, Is.EqualTo("Frigate"));
             Assert.That(game.Snapshot.Active.Health, Is.EqualTo(50));
             Assert.That(PlayTurn(game), Is.True);
         }

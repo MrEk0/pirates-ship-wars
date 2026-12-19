@@ -57,10 +57,10 @@ namespace PSW.Domain
             }
 
             ShipSnapshot enemy = state.Ships[target];
-            return LineOfFire(state.Config, state.Active.Class, from, enemy.Cell, enemy.IsArmored);
+            return LineOfFire(state.Config, state.Active.Stats, from, enemy.Cell, enemy.IsArmored);
         }
 
-        public static AttackPreview LineOfFire(BattleConfig config, ShipClass attacker, int from, int to, bool armored)
+        public static AttackPreview LineOfFire(BattleConfig config, ShipStats attacker, int from, int to, bool armored)
         {
             Board board = config.Board;
             if (!Board.Contains(from) || !Board.Contains(to) || board[from] != Terrain.Water
@@ -70,7 +70,7 @@ namespace PSW.Domain
             }
 
             int distance = Board.Distance(from, to);
-            if (distance == 0 || distance > config.Stats(attacker).Range)
+            if (distance == 0 || distance > attacker.Range)
             {
                 return new AttackPreview(RejectReason.OutOfRange, distance);
             }

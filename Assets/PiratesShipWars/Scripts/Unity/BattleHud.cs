@@ -66,19 +66,14 @@ namespace PSW.Unity
             _caption.text = "Выполняется";
         }
 
-        internal void LoadMap(Board board)
+        internal void LoadMap(BattleSnapshot initial, ShipView[] prefabs)
         {
-            _board.LoadMap(_art, board);
+            _board.LoadMap(_art, initial, prefabs);
         }
 
         internal static string TeamName(Team team)
         {
             return team == Team.A ? "Синие" : "Красные";
-        }
-
-        internal static string ClassName(ShipClass type)
-        {
-            return type == ShipClass.Sloop ? "Шлюп" : type == ShipClass.Frigate ? "Фрегат" : "Галеон";
         }
 
         internal void UpdateClock(double remaining)
@@ -105,7 +100,7 @@ namespace PSW.Unity
             _message.text = message;
             _seed.text = "Seed   " + seed;
             ShipSnapshot actor = state.Active;
-            ShipStats stats = state.Config.Stats(actor.Class);
+            ShipStats stats = actor.Stats;
             _team.text = state.Team == Team.A ? "ХОД СИНИХ" : "ХОД КРАСНЫХ";
             if (botTurn)
             {
@@ -114,7 +109,7 @@ namespace PSW.Unity
 
             _team.color = state.Team == Team.A ? BattleUi.Blue : BattleUi.Red;
             _portrait.sprite = Ocean.Ships[actor.Id].Portrait;
-            _name.text = ClassName(actor.Class);
+            _name.text = actor.Stats.DisplayName;
             _health.text = $"HP   {actor.Health} / {stats.MaxHealth}";
             _stats.text = $"Дальность {stats.Range}   Урон {stats.Damage}   Шаг {stats.MoveCost} ОД";
             _points.text = $"ОД   {state.Points}/{state.Config.ActionPoints}";
@@ -133,8 +128,8 @@ namespace PSW.Unity
                 if ((uint)inspected < Board.ShipCount)
                 {
                     ShipSnapshot ship = state.Ships[inspected];
-                    ShipStats info = state.Config.Stats(ship.Class);
-                    _heading.text = ClassName(ship.Class) + "   " + ship.Health + " HP";
+                    ShipStats info = ship.Stats;
+                    _heading.text = ship.Stats.DisplayName + "   " + ship.Health + " HP";
                     _preview.text = $"Урон {info.Damage}    Дальность {info.Range}\n"
                         + (ship.IsArmored ? "Есть броня" : "Без брони");
                 }
@@ -179,7 +174,7 @@ namespace PSW.Unity
                     case CommandKind.Attack:
                         AttackPreview shot = selection.Attack.Value;
                         ShipSnapshot enemy = state.Ships[selection.Ship];
-                        _heading.text = ClassName(enemy.Class) + "   " + enemy.Health + " HP";
+                        _heading.text = enemy.Stats.DisplayName + "   " + enemy.Health + " HP";
                         string cover = shot.Cover ? "Укрытие" : "Без укрытия";
                         string armor = shot.Armor ? "броня" : "без брони";
                         _preview.text = $"{shot.Chance}%   /   урон {shot.Damage}\n{cover}, {armor}\n{budget}";
@@ -187,7 +182,7 @@ namespace PSW.Unity
                         return;
                     case CommandKind.Swap:
                         _heading.text = "Перестановка";
-                        _preview.text = ClassName(state.Ships[selection.Ship].Class) + " ходит сейчас\n"
+                        _preview.text = state.Ships[selection.Ship].Stats.DisplayName + " ходит сейчас\n"
                             + budget + "\nТаймер продолжит отсчёт";
                         _caption.text = "Сменить очередь";
                         return;
@@ -198,7 +193,7 @@ namespace PSW.Unity
             if (selection.Ship >= 0)
             {
                 ShipSnapshot other = state.Ships[selection.Ship];
-                _heading.text = ClassName(other.Class) + "   " + other.Health + " HP";
+                _heading.text = other.Stats.DisplayName + "   " + other.Health + " HP";
                 string armor = other.IsArmored ? "\nЕсть броня" : "";
                 if (other.Team == state.Team)
                 {

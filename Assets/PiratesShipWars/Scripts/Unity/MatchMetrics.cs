@@ -106,7 +106,7 @@ namespace PSW.Unity
                         if (preview.Armor)
                         {
                             ShipSnapshot target = _before.Ships[first.Target];
-                            AttackPreview withoutArmor = CombatRules.LineOfFire(_before.Config, _before.Active.Class,
+                            AttackPreview withoutArmor = CombatRules.LineOfFire(_before.Config, _before.Active.Stats,
                                 _before.Active.Cell, target.Cell, false);
                             _savedByArmor[preview.Cover ? 1 : 0] += Math.Min(target.Health, withoutArmor.Damage)
                                 - first.Damage;
@@ -225,8 +225,8 @@ namespace PSW.Unity
                     + "armorSaved,bothSaved";
                 for (int id = 0; id < Board.ShipCount; id++)
                 {
-                    string name = ((Team)(id / Board.FleetSize)).ToString() + (ShipClass)(id % Board.FleetSize);
-                    foreach (string key in new[] { "Turns", "Swaps", "Defends", "Shots", "Hits", "Damage", "Kills",
+                    string name = $"{(Team)(id / Board.FleetSize)}{Board.FleetSlot(id) + 1}";
+                    foreach (string key in new[] { "Type", "Turns", "Swaps", "Defends", "Shots", "Hits", "Damage", "Kills",
                         "Retreats", "Cover", "Armor", "Both", "HpLeft" })
                     {
                         header += "," + name + key;
@@ -272,6 +272,8 @@ namespace PSW.Unity
             for (int i = 0; i < _ships.Length; i++)
             {
                 ShipTotals ship = _ships[i];
+                string type = _before.Ships[i].Stats.TypeId;
+                row += "," + Uri.EscapeDataString(type);
                 row += "," + string.Join(",", ship.Turns, ship.Swaps, ship.Defends, ship.Shots, ship.Hits, ship.Damage,
                     ship.Kills, ship.Retreats, ship.Cover, ship.Armor, ship.Both, _before.Ships[i].Health);
             }

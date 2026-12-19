@@ -15,7 +15,7 @@ namespace PSW.Unity
         private static readonly Color _deep = BattleUi.Rgb(0x0C587A);
         private static readonly Color _foam = new Color(0.7f, 1, 1, 0.14f);
 
-        [SerializeField] private ShipView[] _ships;
+        private ShipView[] _ships = Array.Empty<ShipView>();
         [SerializeField] private SeaEffects _effects;
         private Material _surface;
         private float _time;
@@ -47,13 +47,12 @@ namespace PSW.Unity
             base.OnDestroy();
         }
 
-        internal void ResetMap()
+        internal void ResetMap(BattleSnapshot initial, ShipView[] prefabs)
         {
             _effects.ResetEffects();
-            for (int id = 0; id < _ships.Length; id++)
-            {
-                _ships[id].Heading = id < Board.FleetSize ? 90 : -90;
-            }
+            ShipFactory.Despawn(_ships);
+            _ships = ShipFactory.Spawn(transform, prefabs, initial);
+            _effects.transform.SetAsLastSibling();
         }
 
         internal void Tick(float dt)
@@ -86,7 +85,7 @@ namespace PSW.Unity
             _effects.MarkDefenses(state, selection);
             foreach (ShipSnapshot ship in state.Ships)
             {
-                _ships[ship.Id].Display(ship, state.Config);
+                _ships[ship.Id].Display(ship);
                 _ships[ship.Id].Float(_time);
             }
 

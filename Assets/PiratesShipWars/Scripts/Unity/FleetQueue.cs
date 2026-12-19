@@ -54,7 +54,7 @@ namespace PSW.Unity
                 bool active = state.ActiveId == id;
                 bool selected = selection?.Ship == id;
                 bool available = _team == state.Team && i == 1 && TurnRules.CanSwap(state);
-                _labels[i].text = BattleHud.ClassName(state.Ships[id].Class);
+                _labels[i].text = state.Ships[id].Stats.DisplayName;
                 _labels[i].color = active || selected ? BattleUi.Ink : available ? BattleUi.Mint : BattleUi.White;
                 button.image.color = active ? BattleUi.Gold : selected ? BattleUi.Mint : BattleUi.Slate;
             }

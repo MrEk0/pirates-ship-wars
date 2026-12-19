@@ -116,7 +116,7 @@ namespace PSW.Unity
                 _effects.Burst(end, _action.Hit, sinking);
                 if (_action.Hit && !sinking)
                 {
-                    target.Display(_after.Ships[_action.Target], _after.Config);
+                    target.Display(_after.Ships[_action.Target]);
                 }
             }
 

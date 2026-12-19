@@ -5,14 +5,16 @@ namespace PSW.Domain
 {
     internal sealed class ShipState
     {
-        internal ShipState(int id, int health)
+        internal ShipState(int id, ShipStats stats)
         {
             Id = id;
             Cell = Board.StartCell(id);
-            Health = health;
+            Stats = stats;
+            Health = stats.MaxHealth;
         }
 
         internal int Id { get; }
+        internal ShipStats Stats { get; }
         internal int Cell { get; set; }
         internal int Health { get; set; }
         internal int ArmorUntil { get; set; }
@@ -54,7 +56,7 @@ namespace PSW.Domain
             Team = initiative;
             for (int i = 0; i < Ships.Length; i++)
             {
-                Ships[i] = new ShipState(i, config.Stats((ShipClass)(i % Board.FleetSize)).MaxHealth);
+                Ships[i] = new ShipState(i, config.Stats(i));
                 Fleets[i / Board.FleetSize].Remaining.Add(i);
             }
         }
@@ -77,8 +79,9 @@ namespace PSW.Domain
             Result = snapshot.Result;
             foreach (ShipSnapshot ship in snapshot.Ships)
             {
-                Ships[ship.Id] = new ShipState(ship.Id, ship.Health)
+                Ships[ship.Id] = new ShipState(ship.Id, ship.Stats)
                 {
+                    Health = ship.Health,
                     Cell = ship.Cell,
                     ArmorUntil = ship.ArmorUntil
                 };

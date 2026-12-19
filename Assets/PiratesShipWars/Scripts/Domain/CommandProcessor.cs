@@ -148,7 +148,7 @@ namespace PSW.Domain
                 return RejectReason.InvalidTarget;
             }
 
-            ShipStats stats = Snapshot.Config.Stats(Snapshot.Ships[command.Target].Class);
+            ShipStats stats = Snapshot.Ships[command.Target].Stats;
             return (uint)command.Value <= stats.MaxHealth ? RejectReason.None : RejectReason.InvalidTarget;
         }
 

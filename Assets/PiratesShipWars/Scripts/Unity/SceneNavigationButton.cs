@@ -28,7 +28,7 @@ namespace PSW.Unity
             _button.onClick.RemoveListener(OnClicked);
         }
 
-        internal static void ShowMapErrorOnReturn()
+        internal static void ShowBattleErrorOnReturn()
         {
             SceneManager.sceneLoaded += DisplayError;
         }
@@ -39,7 +39,7 @@ namespace PSW.Unity
             SceneNavigationButton control = FindFirstObjectByType<SceneNavigationButton>();
             if (control != null)
             {
-                control.GetComponentInChildren<TMPro.TMP_Text>().text = "Ошибка карты. Повторить";
+                control.GetComponentInChildren<TMPro.TMP_Text>().text = "Ошибка боя. Повторить";
             }
         }
 

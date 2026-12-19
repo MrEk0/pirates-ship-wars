@@ -13,7 +13,7 @@ namespace PSW.Domain
 
         internal MoveMap(BattleSnapshot snapshot)
         {
-            ShipStats stats = snapshot.Config.Stats(snapshot.Active.Class);
+            ShipStats stats = snapshot.Active.Stats;
             _stepCost = stats.MoveCost;
             _points = snapshot.Points;
             int limit = Math.Min(stats.MaxRoute, _points / _stepCost);

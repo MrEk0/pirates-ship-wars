@@ -13,9 +13,10 @@ namespace PSW.Unity
 
         internal BattleOcean Ocean => _ocean;
 
-        internal void LoadMap(BattleArt art, Board board)
+        internal void LoadMap(BattleArt art, BattleSnapshot initial, ShipView[] prefabs)
         {
-            _ocean.ResetMap();
+            Board board = initial.Config.Board;
+            _ocean.ResetMap(initial, prefabs);
             foreach (RectTransform obstacle in _terrain)
             {
                 obstacle.gameObject.SetActive(false);

@@ -231,6 +231,53 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &796207028
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 796207030}
+  - component: {fileID: 796207029}
+  m_Layer: 0
+  m_Name: SceneManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &796207029
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796207028}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 642477e5917db614e9f270f906abd3eb, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PSW.Unity::PSW.Unity.BattleSceneManager
+  _battle: {fileID: 5312072282182045594}
+  _rules: {fileID: 11400000, guid: 7c3f76963720415478069338406586c7, type: 2}
+  _weights: {fileID: 11400000, guid: fe96bc42d4ef71342a257daba300bb8a, type: 2}
+--- !u!4 &796207030
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 796207028}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &877089798
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -532,6 +579,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 1eac63994f8bc3446bde47e937cae6fe, type: 3}
+--- !u!114 &5312072282182045594 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5432539492948747250, guid: 1eac63994f8bc3446bde47e937cae6fe, type: 3}
+  m_PrefabInstance: {fileID: 5312072282182045593}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bfd7d7ecf4947774591f68db40c1508d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: PSW.Unity::PSW.Unity.BattleBootstrap
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -539,3 +597,4 @@ SceneRoots:
   - {fileID: 963035769}
   - {fileID: 5312072282182045593}
   - {fileID: 765543419}
+  - {fileID: 796207030}

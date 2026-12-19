@@ -8,7 +8,7 @@ namespace PSW.Domain
         private readonly ShipStats[] _ships;
         private readonly RangeBand[] _bands;
 
-        public BattleConfig(Board board, ShipStats sloop, ShipStats frigate, ShipStats galleon,
+        public BattleConfig(Board board, IReadOnlyList<ShipStats> activeShips,
             IReadOnlyList<Direction> neighborOrder, int actionPoints, int attackCost, int swapCost, int defendCost,
             int turnSeconds, int pairLimit, int quietLimit, int coverPenalty, int armorPercent,
             RangeBand close, RangeBand medium, RangeBand far)
@@ -38,13 +38,15 @@ namespace PSW.Domain
             }
 
             NeighborOrder = directions.AsReadOnly();
-            _ships = new[] { sloop, frigate, galleon };
-            foreach (ShipStats stats in _ships)
+            if (activeShips == null || activeShips.Count != Domain.Board.FleetSize)
             {
-                if (stats.MaxHealth == 0)
-                {
-                    throw new ArgumentException("Missing ship configuration.");
-                }
+                throw new ArgumentException($"Expected {Domain.Board.FleetSize} ships per side.", nameof(activeShips));
+            }
+
+            _ships = new ShipStats[activeShips.Count];
+            for (int slot = 0; slot < _ships.Length; slot++)
+            {
+                _ships[slot] = activeShips[slot] ?? throw new ArgumentException($"Empty fleet slot {slot}.");
             }
 
             _bands = new[] { close, medium, far };
@@ -81,14 +83,14 @@ namespace PSW.Domain
 
         public BattleConfig WithBoard(Board board)
         {
-            return new BattleConfig(board, _ships[0], _ships[1], _ships[2], NeighborOrder, ActionPoints,
+            return new BattleConfig(board, _ships, NeighborOrder, ActionPoints,
                 AttackCost, SwapCost, DefendCost, TurnSeconds, PairLimit, QuietLimit, CoverPenalty, ArmorPercent,
                 _bands[0], _bands[1], _bands[2]);
         }
 
-        public ShipStats Stats(ShipClass type)
+        public ShipStats Stats(int shipId)
         {
-            return _ships[(int)type];
+            return _ships[Domain.Board.FleetSlot(shipId)];
         }
 
         public RangeBand Band(int distance)

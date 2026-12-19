@@ -16,8 +16,13 @@ namespace PSW.Tests.EditMode
         internal static BattleConfig Rules(int pairLimit = 60, int quietLimit = 15, Terrain[] tiles = null,
             Direction[] order = null)
         {
-            return new BattleConfig(new Board(tiles ?? new Terrain[Board.Size]),
-                new ShipStats(65, 20, 4, 1, 4), new ShipStats(90, 30, 6, 1, 3), new ShipStats(120, 40, 5, 2, 2),
+            var fleet = new[]
+            {
+                new ShipStats("Sloop", "Шлюп", 65, 20, 4, 1, 4),
+                new ShipStats("Frigate", "Фрегат", 90, 30, 6, 1, 3),
+                new ShipStats("Galleon", "Галеон", 120, 40, 5, 2, 2)
+            };
+            return new BattleConfig(new Board(tiles ?? new Terrain[Board.Size]), fleet,
                 order ?? Order, 4, 2, 1, 1, 60, pairLimit, quietLimit, 20, 75,
                 new RangeBand(95, 125), new RangeBand(80, 100), new RangeBand(60, 75));
         }

@@ -2,7 +2,6 @@
     "name": "PSW.Editor",
     "rootNamespace": "PSW.Editor",
     "references": [
-        "PSW.Domain",
         "PSW.Unity"
     ],
     "autoReferenced": false,

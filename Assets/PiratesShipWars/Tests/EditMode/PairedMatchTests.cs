@@ -280,7 +280,7 @@ namespace PSW.Tests.EditMode
             for (int id = 0; id < Board.ShipCount; id++)
             {
                 ShipSnapshot ship = state.Ships[id];
-                if (ship.Health < 0 || ship.Health > state.Config.Stats(ship.Class).MaxHealth
+                if (ship.Health < 0 || ship.Health > ship.Stats.MaxHealth
                     || (ship.IsAlive && (!Board.Contains(ship.Cell) || state.Config.Board[ship.Cell] != Terrain.Water
                     || state.Occupant(ship.Cell) != id)))
                 {

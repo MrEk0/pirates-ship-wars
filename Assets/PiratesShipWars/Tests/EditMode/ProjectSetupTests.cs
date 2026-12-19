@@ -7,10 +7,10 @@ namespace PSW.Tests.EditMode
 {
     public sealed class ProjectSetupTests
     {
-        [TestCase("PSW.Domain", new string[] { })]
-        [TestCase("PSW.Application", new[] { "PSW.Domain" })]
-        [TestCase("PSW.AI", new[] { "PSW.Domain" })]
-        [TestCase("PSW.Unity", new[] { "PSW.Domain", "PSW.Application", "PSW.AI" })]
+        [TestCase("PSW.Unity", new string[] { })]
+        [TestCase("PSW.Editor", new[] { "PSW.Unity" })]
+        [TestCase("PSW.Tests.EditMode", new[] { "PSW.Unity" })]
+        [TestCase("PSW.Tests.PlayMode", new[] { "PSW.Unity" })]
         public void ProjectAssembly_WhenCompiled_ReferencesOnlyItsDependencies(string name, string[] expected)
         {
             Assembly assembly = CompilationPipeline.GetAssemblies(AssembliesType.Editor)

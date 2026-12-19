@@ -1,25 +1,27 @@
-using System;
+using System.IO;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
+using UnityEditor.Compilation;
 
 namespace PSW.Tests.EditMode
 {
     public sealed class AssemblyBoundaryTests
     {
-        [TestCase("PSW.Domain")]
-        [TestCase("PSW.Application")]
-        [TestCase("PSW.AI")]
-        public void ManagedAssembly_WhenLoaded_HasNoEngineReferences(string assemblyName)
+        [TestCase("Domain")]
+        [TestCase("Application")]
+        [TestCase("AI")]
+        public void GameLogic_SharesRuntimeAssemblyWithoutUnityImports(string folder)
         {
-            Assembly assembly = Assembly.Load(assemblyName);
-            string[] engineReferences = assembly.GetReferencedAssemblies()
-                .Select(reference => reference.Name)
-                .Where(name => name.StartsWith("UnityEngine", StringComparison.Ordinal)
-                    || name.StartsWith("UnityEditor", StringComparison.Ordinal))
-                .ToArray();
-
-            Assert.That(engineReferences, Is.Empty);
+            string[] files = Directory.GetFiles($"Assets/PiratesShipWars/Scripts/{folder}", "*.cs",
+                SearchOption.AllDirectories);
+            Assert.That(files, Is.Not.Empty);
+            var runtime = CompilationPipeline.GetAssemblies(AssembliesType.Player)
+                .Single(assembly => assembly.name == "PSW.Unity");
+            foreach (string file in files)
+            {
+                Assert.That(runtime.sourceFiles.Select(Path.GetFullPath), Does.Contain(Path.GetFullPath(file)));
+                Assert.That(File.ReadAllText(file), Does.Not.Match(@"\b(UnityEngine|UnityEditor|PSW\.Unity)\b"), file);
+            }
         }
     }
 }

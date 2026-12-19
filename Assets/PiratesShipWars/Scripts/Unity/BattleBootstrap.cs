@@ -10,14 +10,14 @@ namespace PSW.Unity
     [DisallowMultipleComponent]
     public sealed class BattleBootstrap : MonoBehaviour, IMatchClock
     {
-        [SerializeField] private BattleRulesAsset _rules;
         [SerializeField] private BattleArt _art;
         [SerializeField] private Button _return;
 
-        [SerializeField] private BotWeightsAsset _weights;
         [SerializeField] private BattleHud _hud;
         [SerializeField] private BattleDialogs _dialogs;
         [SerializeField] private BattleLayout _layout;
+        private BattleRulesAsset _rules;
+        private BotWeightsAsset _weights;
         private BattlePlayback _action;
         private bool _modal;
         private Vector2 _screen;
@@ -47,8 +47,10 @@ namespace PSW.Unity
         public double RemainingSeconds => _session.RemainingSeconds;
         double IMatchClock.Seconds => Time.realtimeSinceStartupAsDouble;
 
-        private void Start()
+        internal void Initialize(BattleRulesAsset rules, BotWeightsAsset weights)
         {
+            _rules = rules;
+            _weights = weights;
             Canvas.ForceUpdateCanvases();
             Fit();
             _hud.Bind(this, _art);
@@ -89,19 +91,21 @@ namespace PSW.Unity
             ReleaseMatch();
             _modal = false;
             _lastFrame = Time.realtimeSinceStartupAsDouble;
-            BattleConfig config = _rules.CreateConfig(BattleMap.Create(), BattleMap.NeighborOrder);
+            BattleConfig config;
+            ShipView[] prefabs;
             try
             {
+                config = _rules.CreateConfig(BattleMap.Create(), BattleMap.NeighborOrder, out prefabs);
                 Map = manual ? null : previous == null ? MapGenerator.Generate(seed, config)
                     : MapGenerator.Rematch(seed, config, previous);
                 config = Map?.Config ?? config;
                 _seed = Map?.Seed ?? seed;
             }
-            catch (InvalidOperationException exception)
+            catch (Exception exception) when (exception is InvalidOperationException || exception is ArgumentException)
             {
                 Debug.LogError(exception.Message);
                 enabled = false;
-                SceneNavigationButton.ShowMapErrorOnReturn();
+                SceneNavigationButton.ShowBattleErrorOnReturn();
                 ReturnToMenu();
                 return;
             }
@@ -124,7 +128,7 @@ namespace PSW.Unity
             _session = new BattleSession(processor, this);
             _session.Changed += OnChanged;
             _session.SetPaused(PauseReason.Background, _background);
-            _hud.LoadMap(config.Board);
+            _hud.LoadMap(Snapshot, prefabs);
             _dialogs.Hide();
             _nextAction = 0;
             _message = manual ? "Ручной режим M1. Вы управляете обоими флотами."
@@ -363,7 +367,7 @@ namespace PSW.Unity
             {
                 TutorialHints.Record(first.Kind);
             }
-            string actor = BattleHud.ClassName(Snapshot.Ships[first.Ship].Class);
+            string actor = Snapshot.Ships[first.Ship].Stats.DisplayName;
             switch (first.Kind)
             {
                 case BattleEventKind.ShipMoved:

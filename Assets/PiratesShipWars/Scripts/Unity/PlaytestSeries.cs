@@ -8,7 +8,7 @@ namespace PSW.Unity
     internal static class PlaytestSeries
     {
         internal const int Matches = 40;
-        internal const string DirectoryPath = "TestResults/M4/Duel";
+        internal const string DirectoryPath = "TestResults/M4/Fleets";
         internal const string ResultsPath = DirectoryPath + "/Human.csv";
 
         internal static uint Seed(int slot) => (uint)(slot / 2);

@@ -8,6 +8,7 @@ namespace PSW.Domain
         internal ShipSnapshot(ShipState ship)
         {
             Id = ship.Id;
+            Stats = ship.Stats;
             Cell = ship.Cell;
             Health = ship.Health;
             ArmorUntil = ship.ArmorUntil;
@@ -16,7 +17,7 @@ namespace PSW.Domain
 
         public int Id { get; }
         public Team Team => (Team)(Id / Board.FleetSize);
-        public ShipClass Class => (ShipClass)(Id % Board.FleetSize);
+        public ShipStats Stats { get; }
         public int Cell { get; }
         public int Health { get; }
         public bool IsAlive => Health > 0;

@@ -108,14 +108,19 @@ namespace PSW.Domain
             return Math.Abs(a % Width - b % Width) + Math.Abs(a / Width - b / Width);
         }
 
-        public static int StartCell(int id)
+        public static int FleetSlot(int id)
         {
             if ((uint)id >= ShipCount)
             {
                 throw new ArgumentOutOfRangeException(nameof(id));
             }
 
-            int cell = Cell(1, 1 + 2 * (id % FleetSize));
+            return id % FleetSize;
+        }
+
+        public static int StartCell(int id)
+        {
+            int cell = Cell(1, 1 + 2 * FleetSlot(id));
             return id < FleetSize ? cell : Size - 1 - cell;
         }
     }

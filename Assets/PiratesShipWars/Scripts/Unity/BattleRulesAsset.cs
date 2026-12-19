@@ -9,30 +9,6 @@ namespace PSW.Unity
     public sealed class BattleRulesAsset : ScriptableObject
     {
         [Serializable]
-        private sealed class ShipDefinition
-        {
-            [SerializeField] private int _health;
-            [SerializeField] private int _damage;
-            [SerializeField] private int _range;
-            [SerializeField] private int _moveCost;
-            [SerializeField] private int _maxRoute;
-
-            public ShipDefinition(int health, int damage, int range, int cost, int maxRoute)
-            {
-                _health = health;
-                _damage = damage;
-                _range = range;
-                _moveCost = cost;
-                _maxRoute = maxRoute;
-            }
-
-            public ShipStats Copy()
-            {
-                return new ShipStats(_health, _damage, _range, _moveCost, _maxRoute);
-            }
-        }
-
-        [Serializable]
         private sealed class BandDefinition
         {
             [SerializeField] private int _accuracy;
@@ -50,10 +26,9 @@ namespace PSW.Unity
             }
         }
 
-        [Header("Ships")]
-        [SerializeField] private ShipDefinition _sloop = new ShipDefinition(65, 20, 4, 1, 4);
-        [SerializeField] private ShipDefinition _frigate = new ShipDefinition(90, 30, 6, 1, 3);
-        [SerializeField] private ShipDefinition _galleon = new ShipDefinition(120, 40, 5, 2, 2);
+        [Header("Флот обеих сторон")]
+        [Tooltip("Три корабля в порядке начальной очереди. Один тип можно выбрать несколько раз.")]
+        [SerializeField] private ShipDefinition[] _activeShips = new ShipDefinition[Board.FleetSize];
 
         [Header("Turn")]
         [SerializeField] private int _actionPoints = 4;
@@ -73,7 +48,32 @@ namespace PSW.Unity
 
         public BattleConfig CreateConfig(Board board, IReadOnlyList<Direction> neighborOrder)
         {
-            return new BattleConfig(board, _sloop.Copy(), _frigate.Copy(), _galleon.Copy(),
+            return CreateConfig(board, neighborOrder, out _);
+        }
+
+        internal BattleConfig CreateConfig(Board board, IReadOnlyList<Direction> neighborOrder,
+            out ShipView[] prefabs)
+        {
+            if (_activeShips == null || _activeShips.Length != Board.FleetSize)
+            {
+                throw new InvalidOperationException($"Active Ships must contain {Board.FleetSize} ships.");
+            }
+
+            var stats = new ShipStats[Board.FleetSize];
+            prefabs = new ShipView[Board.FleetSize];
+            for (int slot = 0; slot < _activeShips.Length; slot++)
+            {
+                ShipDefinition ship = _activeShips[slot];
+                if (ship == null)
+                {
+                    throw new InvalidOperationException($"Active Ships slot {slot + 1} is empty.");
+                }
+
+                stats[slot] = ship.Copy();
+                prefabs[slot] = ship.Prefab;
+            }
+
+            return new BattleConfig(board, stats,
                 neighborOrder, _actionPoints, _attackCost, _swapCost, _defendCost, _turnSeconds,
                 _pairLimit, _quietLimit, _coverPenalty, _armorPercent, _close.Copy(), _medium.Copy(), _far.Copy());
         }

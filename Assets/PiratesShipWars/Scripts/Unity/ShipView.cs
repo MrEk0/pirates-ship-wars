@@ -34,7 +34,7 @@ namespace PSW.Unity
 
         internal Sprite Portrait => _body.sprite;
 
-        internal void Display(ShipSnapshot ship, BattleConfig config)
+        internal void Display(ShipSnapshot ship)
         {
             _id = ship.Id;
             gameObject.SetActive(ship.IsAlive);
@@ -45,20 +45,16 @@ namespace PSW.Unity
 
             Position = BattleOcean.Center(ship.Cell);
             bool blue = ship.Team == Team.A;
-            int maximum = config.Stats(ship.Class).MaxHealth;
+            int maximum = ship.Stats.MaxHealth;
             int stage = DamageLevel(ship.Health, maximum);
             Sprite[] sprites = blue ? _blue : _red;
             _body.sprite = sprites[stage];
             _fore.sprite = sprites[3];
             _aft.sprite = sprites[3];
-            _fore.enabled = ship.Class != ShipClass.Sloop;
-            _aft.enabled = ship.Class == ShipClass.Galleon;
-            _pivot.sizeDelta = ship.Class == ShipClass.Sloop ? new Vector2(40, 67)
-                : ship.Class == ShipClass.Frigate ? new Vector2(49, 80) : new Vector2(60, 92);
             _badge.gameObject.SetActive(true);
             _badge.rectTransform.anchoredPosition = new Vector2(ship.IsArmored ? -11 : 0, 38);
             _badge.color = blue ? BattleUi.Rgb(0x10385F) : BattleUi.Rgb(0x742D37);
-            _health.text = BattleHud.ClassName(ship.Class)[0] + " " + ship.Health;
+            _health.text = ship.Stats.DisplayName[0] + " " + ship.Health;
             _bar.fillAmount = (float)ship.Health / maximum;
             _bar.color = stage == 2 ? BattleUi.Red : stage == 1 ? BattleUi.Gold : BattleUi.Mint;
             Smoking = stage == 2;

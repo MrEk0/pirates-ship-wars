@@ -156,7 +156,7 @@ namespace PSW.Tests.PlayMode
             foreach (ShipSnapshot ship in _battle.Snapshot.Ships)
             {
                 Assert.That(ship.Cell, Is.EqualTo(Board.StartCell(ship.Id)));
-                Assert.That(ship.Health, Is.EqualTo(_battle.Snapshot.Config.Stats(ship.Class).MaxHealth));
+                Assert.That(ship.Health, Is.EqualTo(ship.Stats.MaxHealth));
                 Assert.That(ship.EndCells, Is.Empty);
             }
         }
@@ -451,6 +451,42 @@ namespace PSW.Tests.PlayMode
             yield return null;
             Assert.That(_battle.Seed, Is.EqualTo(7));
             Assert.That(_battle.Snapshot.ActiveId, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Fleet_InstantiatesMirroredPrefabsAndReplacesThemOnRematch()
+        {
+            Assert.That(Object.FindObjectsByType<BattleSceneManager>(FindObjectsSortMode.None), Has.Length.EqualTo(1));
+            BattleOcean ocean = _sea.GetComponent<BattleOcean>();
+            ShipView[] previous = ocean.Ships;
+            Assert.That(previous, Has.Length.EqualTo(Board.ShipCount));
+            var sizes = new[] { new Vector2(40, 67), new Vector2(49, 80), new Vector2(60, 92) };
+            foreach (ShipSnapshot ship in _battle.Snapshot.Ships)
+            {
+                int slot = Board.FleetSlot(ship.Id);
+                ShipView view = previous[ship.Id];
+                Assert.That(view.Position, Is.EqualTo(BattleOcean.Center(ship.Cell)));
+                Assert.That(view.Heading, Is.EqualTo(ship.Team == Team.A ? 90 : -90));
+                Assert.That(((RectTransform)view.transform.Find("Visual")).sizeDelta, Is.EqualTo(sizes[slot]));
+                Assert.That(view.GetComponentInChildren<TMP_Text>().text, Is.EqualTo(
+                    ship.Stats.DisplayName[0] + " " + ship.Health));
+                Assert.That(view.Portrait, Is.Not.Null);
+                if (ship.Team == Team.B)
+                {
+                    Assert.That(view.Portrait, Is.Not.EqualTo(previous[slot].Portrait));
+                    Assert.That(ship.Stats.TypeId, Is.EqualTo(_battle.Snapshot.Ships[slot].Stats.TypeId));
+                }
+            }
+
+            _battle.Rematch();
+            yield return null;
+            Assert.That(ocean.GetComponentsInChildren<ShipView>(true), Has.Length.EqualTo(Board.ShipCount));
+            foreach (ShipView old in previous)
+            {
+                Assert.That(old == null, Is.True);
+            }
+
+            AssertLabels();
         }
 
         [UnityTest]

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0ef420da8a06dd4fbbfce13e0a0a686, type: 3}
+  m_Name: Sloop
+  m_EditorClassIdentifier: PSW.Unity::PSW.Unity.ShipDefinition
+  _displayName: "\u0428\u043B\u044E\u043F"
+  _prefab: {fileID: 5014696330380598125, guid: 2a39cd9de6062a74f8d8bbb90d47dde3, type: 3}
+  _health: 65
+  _damage: 20
+  _range: 4
+  _moveCost: 1
+  _maxRoute: 4

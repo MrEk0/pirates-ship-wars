@@ -38,17 +38,32 @@ namespace PSW.Tests.EditMode
         }
 
         [Test]
-        public void Board_UsesShipAndEffectsPrefabsWithWaterMaterial()
+        public void Board_KeepsEffectsAndWaterWithoutPreplacedShips()
         {
             string path = Root + "Prefabs/UI/BattleBoard.prefab";
             string[] dependencies = AssetDatabase.GetDependencies(path);
-            Assert.That(dependencies, Does.Contain(Root + "Prefabs/Ships/Ship.prefab"));
+            Assert.That(dependencies, Does.Not.Contain(Root + "Prefabs/Ships/Ship.prefab"));
             Assert.That(dependencies, Does.Contain(Root + "Prefabs/VFX/SeaEffects.prefab"));
             Assert.That(dependencies, Does.Contain(Root + "Art/Materials/Sea.mat"));
             GameObject board = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            Assert.That(board.GetComponentsInChildren<ShipView>(true), Has.Length.EqualTo(6));
+            Assert.That(board.GetComponentsInChildren<ShipView>(true), Is.Empty);
+            GameObject hud = AssetDatabase.LoadAssetAtPath<GameObject>(Root + "Prefabs/UI/BattleHUD.prefab");
+            Assert.That(hud.GetComponentsInChildren<ShipView>(true), Is.Empty);
             Shader shader = AssetDatabase.LoadAssetAtPath<Shader>(Root + "Art/Shaders/Sea.shader");
             Assert.That(ShaderUtil.ShaderHasError(shader), Is.False);
+        }
+
+        [TestCase("Sloop", "Шлюп", 65)]
+        [TestCase("Frigate", "Фрегат", 90)]
+        [TestCase("Galleon", "Галеон", 120)]
+        public void ShipDefinition_ReferencesItsOwnPrefab(string type, string label, int hp)
+        {
+            var definition = AssetDatabase.LoadAssetAtPath<ShipDefinition>(Root + $"Configs/Ships/{type}.asset");
+            Assert.That(definition, Is.Not.Null);
+            Assert.That(definition.Copy().DisplayName, Is.EqualTo(label));
+            Assert.That(definition.Copy().MaxHealth, Is.EqualTo(hp));
+            Assert.That(AssetDatabase.GetAssetPath(definition.Prefab), Is.EqualTo(Root + $"Prefabs/Ships/{type}.prefab"));
+            Assert.That(definition.Prefab.GetComponentsInChildren<ShipView>(true), Has.Length.EqualTo(1));
         }
     }
 }

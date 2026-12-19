@@ -39,7 +39,7 @@ namespace PSW.AI
                 foreach (ShipSnapshot enemy in _initial.Ships)
                 {
                     if (enemy.IsAlive && enemy.Team != actor.Team
-                        && CombatRules.LineOfFire(_initial.Config, actor.Class, cell,
+                        && CombatRules.LineOfFire(_initial.Config, actor.Stats, cell,
                             enemy.Cell, enemy.IsArmored).CanAttack)
                     {
                         distances[cell] = 0;

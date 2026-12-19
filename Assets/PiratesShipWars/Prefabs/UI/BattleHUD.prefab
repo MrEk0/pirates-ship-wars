@@ -697,12 +697,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bfd7d7ecf4947774591f68db40c1508d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: PSW.Unity::PSW.Unity.BattleBootstrap
-  _rules: {fileID: 11400000, guid: 7c3f76963720415478069338406586c7, type: 2}
   _art:
     _rockPrefab: {fileID: 7396036210348837165, guid: ed7c38a8fa47b5940983dcdaf0c88ee6, type: 3}
     _islandPrefab: {fileID: 5735932005084977956, guid: f4114ea0eca731a498e671d9c00d14f1, type: 3}
   _return: {fileID: 6198524239576301995}
-  _weights: {fileID: 11400000, guid: fe96bc42d4ef71342a257daba300bb8a, type: 2}
   _hud:
     _board:
       _ocean: {fileID: 4332103402205231057}

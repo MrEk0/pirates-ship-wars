@@ -18,6 +18,18 @@
 
 В Editor кнопка **Отладка** открывает ввод seed, изменение HP и режим попаданий. Введите seed и выберите **Бой с ботом** для воспроизведения карты или **Ручной бой M1** для управления обоими флотами на фиксированной карте. При seed `7` первыми ходят синие, при `0` — красные. Новая партия сбрасывает тестовые подмены.
 
+## Как изменить флот
+
+Откройте [BattleRules](Assets/PiratesShipWars/Configs/Rules/BattleRules.asset) и раскройте **Active Ships**. Три слота определяют начальную очередь и расстановку обеих сторон. Один тип можно повторять. Синие и красные получают отдельные экземпляры кораблей. Изменения параметров вступают в силу со следующего матча, включая реванш.
+
+Чтобы добавить тип корабля с существующими механиками, выполните три шага.
+
+1. В [Prefabs/Ships](Assets/PiratesShipWars/Prefabs/Ships) создайте **Prefab Variant** от `Ship.prefab` или дубликат одного из вариантов. Настройте размер `Visual`, паруса и спрайты для обеих команд в `ShipView`. В массивах **Blue** и **Red** первые три спрайта показывают состояния корпуса по мере повреждения, четвёртый используется для парусов.
+2. В [Configs/Ships](Assets/PiratesShipWars/Configs/Ships) выберите **Create → Pirates Ship Wars → Ship**. Дайте файлу уникальное имя для статистики, заполните **Display Name**, **Health**, **Damage**, **Range**, **Move Cost**, **Max Route** и перетащите созданный префаб в **Prefab**. Диапазон дальности от 1 до 6 клеток определяется действующими правилами урона.
+3. Перетащите созданный asset в нужный слот **Active Ships**. Запустите бой, проверьте подписи и размещение на карте. Для исходного состава по порядку используются [Sloop](Assets/PiratesShipWars/Configs/Ships/Sloop.asset), [Frigate](Assets/PiratesShipWars/Configs/Ships/Frigate.asset), [Galleon](Assets/PiratesShipWars/Configs/Ships/Galleon.asset).
+
+В [Battle](Assets/PiratesShipWars/Scenes/Battle.unity) объект **SceneManager** передаёт настройки в `BattleBootstrap`. Камера, EventSystem и связанный UI остаются в сцене. [ShipFactory](Assets/PiratesShipWars/Scripts/Unity/ShipFactory.cs) создаёт корабли при запуске каждого матча. Подробности и результаты проверок приведены в [отчёте о структуре проекта](Docs/Fleet-Refactor.md).
+
 ## Где редактировать интерфейс
 
 Откройте [Prefabs/UI](Assets/PiratesShipWars/Prefabs/UI) в Project. Двойной щелчок по префабу откроет его в Prefab Mode. Для настройки расположения в общем контексте откройте соответствующую сцену без запуска Play Mode.
@@ -28,8 +40,8 @@
 | Компоновка боя, таймер, кнопки, нижняя строка | [BattleHUD](Assets/PiratesShipWars/Prefabs/UI/BattleHUD.prefab) |
 | Правая панель и кнопки приказов | [Orders](Assets/PiratesShipWars/Prefabs/UI/Orders.prefab) |
 | Обе очереди кораблей | [FleetQueue](Assets/PiratesShipWars/Prefabs/UI/FleetQueue.prefab) |
-| Поле и расположение флотов | [BattleBoard](Assets/PiratesShipWars/Prefabs/UI/BattleBoard.prefab) |
-| Корабль, паруса и здоровье | [Ship](Assets/PiratesShipWars/Prefabs/Ships/Ship.prefab) |
+| Игровое поле | [BattleBoard](Assets/PiratesShipWars/Prefabs/UI/BattleBoard.prefab) |
+| Общая основа и внешний вид каждого типа | [Ship](Assets/PiratesShipWars/Prefabs/Ships/Ship.prefab), [Sloop](Assets/PiratesShipWars/Prefabs/Ships/Sloop.prefab), [Frigate](Assets/PiratesShipWars/Prefabs/Ships/Frigate.prefab), [Galleon](Assets/PiratesShipWars/Prefabs/Ships/Galleon.prefab) |
 | Эффекты попадания и промаха | [SeaEffects](Assets/PiratesShipWars/Prefabs/VFX/SeaEffects.prefab) |
 | Окна паузы, результата и отладки | [PauseDialog](Assets/PiratesShipWars/Prefabs/UI/PauseDialog.prefab), [ResultDialog](Assets/PiratesShipWars/Prefabs/UI/ResultDialog.prefab), [DebugDialog](Assets/PiratesShipWars/Prefabs/UI/DebugDialog.prefab) |
 
@@ -48,9 +60,9 @@
 3. Доиграйте до результата, включая возможную сдачу. Вернитесь в окно серии и нажмите **Начать партию 2**. Второй матч пройдёт на той же карте с другой инициативой. Для каждой следующей пары порядок первого хода меняется.
 4. Повторите для 20 пар. После выхода из Play серия продолжится с первого незаписанного матча. При выходе в меню до результата партия не засчитывается. Кнопка **Реванш** запускает обычный бой вне серии.
 
-Во время записи отключены подмена попаданий, правка HP и ускорение. С версии с адаптивными дуэлями итоги сохраняются локально в `TestResults/M4/Duel/Human.csv` после завершения первой партии. Прежняя серия в `TestResults/M4/Human.csv` остаётся отдельной. Чтобы не смешивать условия, сохраняйте неизменными правила и веса бота внутри серии.
+Во время записи отключены подмена попаданий, правка HP и ускорение. Итоги сохраняются локально в `TestResults/M4/Fleets/Human.csv` после завершения первой партии. Прежние серии в `TestResults/M4/` и `TestResults/M4/Duel/` остаются отдельными. Внутри серии сохраняйте неизменными составы, правила и веса бота.
 
-В EditMode тесты [PairedMatchTests](Assets/PiratesShipWars/Tests/EditMode/PairedMatchTests.cs) записывают в `TestResults/M4/Duel/` основную серию `BotVsBot.csv` (seed 0–99), контрольную `Validation.csv` (100–199) и сравнение тактик `Policies.csv`. Для каждой карты проверяются обе инициативы. [Исходный отчёт M4](Docs/M4-Report.md) и [результаты дуэлей](Docs/M4-Duel.md) содержат методику и ограничения замеров.
+В EditMode тесты [PairedMatchTests](Assets/PiratesShipWars/Tests/EditMode/PairedMatchTests.cs) записывают в `TestResults/M4/Fleets/` основную серию `BotVsBot.csv` (seed 0–99), контрольную `Validation.csv` (100–199) и сравнение тактик `Policies.csv`. Для каждой карты проверяются обе инициативы. Префиксы колонок A1–A3 и B1–B3 обозначают команду и слот. Поле Type содержит имя файла описания корабля без расширения в URL-кодировке. [Исходный отчёт M4](Docs/M4-Report.md) и [результаты дуэлей](Docs/M4-Duel.md) содержат методику и ограничения замеров.
 
 В [BotWeights](Assets/PiratesShipWars/Configs/AI/BotWeights.asset) поле **Outcome** задаёт вес победы или поражения. В группе **Дуэль 1 на 1** настраиваются начало и максимум агрессии в парах ходов без урона, множитель при равных HP, бонусы сближения и выстрела, снижение штрафа за риск. После попадания с уроном бот сразу возвращается к обычной оценке. Изменения в Inspector влияют на следующий матч.
 

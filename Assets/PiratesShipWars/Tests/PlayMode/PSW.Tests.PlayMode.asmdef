@@ -2,8 +2,6 @@
     "name": "PSW.Tests.PlayMode",
     "rootNamespace": "PSW.Tests.PlayMode",
     "references": [
-        "PSW.Domain",
-        "PSW.Application",
         "PSW.Unity",
         "UnityEngine.UI",
         "Unity.InputSystem",

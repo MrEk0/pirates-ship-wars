@@ -12,24 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5e976b27f292874aacf30f77952bd2c, type: 3}
   m_Name: BattleRules
   m_EditorClassIdentifier: PSW.Unity::PSW.Unity.BattleRulesAsset
-  _sloop:
-    _health: 65
-    _damage: 20
-    _range: 4
-    _moveCost: 1
-    _maxRoute: 4
-  _frigate:
-    _health: 90
-    _damage: 30
-    _range: 6
-    _moveCost: 1
-    _maxRoute: 3
-  _galleon:
-    _health: 120
-    _damage: 40
-    _range: 5
-    _moveCost: 2
-    _maxRoute: 2
+  _activeShips:
+  - {fileID: 11400000, guid: 854b9091ae00a034e8a8d988c1865900, type: 2}
+  - {fileID: 11400000, guid: 3b8338ed4df18774c992c63f654a58d2, type: 2}
+  - {fileID: 11400000, guid: ba5e535c44860c6408fff08791a8c941, type: 2}
   _actionPoints: 4
   _attackCost: 2
   _swapCost: 1

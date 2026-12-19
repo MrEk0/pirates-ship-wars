@@ -153,6 +153,15 @@ namespace PSW.Domain
 
         private static bool HasCover(BattleConfig config)
         {
+            ShipStats longestRange = config.Stats(0);
+            for (int slot = 1; slot < Board.FleetSize; slot++)
+            {
+                if (config.Stats(slot).Range > longestRange.Range)
+                {
+                    longestRange = config.Stats(slot);
+                }
+            }
+
             Board board = config.Board;
             foreach (int rock in board.Obstacles)
             {
@@ -171,7 +180,7 @@ namespace PSW.Domain
 
                     for (int from = 0; from < Board.Size; from++)
                     {
-                        if (CombatRules.LineOfFire(config, ShipClass.Frigate, from, target, false).Cover)
+                        if (CombatRules.LineOfFire(config, longestRange, from, target, false).Cover)
                         {
                             return true;
                         }

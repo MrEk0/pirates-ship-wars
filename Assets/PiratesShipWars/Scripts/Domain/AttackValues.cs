@@ -4,9 +4,8 @@ namespace PSW.Domain
 {
     public readonly struct AttackValues
     {
-        public AttackValues(BattleConfig config, ShipClass attacker, int distance, bool cover, bool armor)
+        public AttackValues(BattleConfig config, ShipStats ship, int distance, bool cover, bool armor)
         {
-            ShipStats ship = config.Stats(attacker);
             if (distance < 1 || distance > ship.Range)
             {
                 throw new ArgumentOutOfRangeException(nameof(distance));

@@ -2,10 +2,8 @@
     "name": "PSW.Tests.EditMode",
     "rootNamespace": "PSW.Tests.EditMode",
     "references": [
-        "PSW.Domain",
-        "PSW.Application",
-        "PSW.AI",
-        "PSW.Unity"
+        "PSW.Unity",
+        "UnityEngine.UI"
     ],
     "autoReferenced": false,
     "includePlatforms": [
